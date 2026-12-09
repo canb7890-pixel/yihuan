@@ -426,8 +426,10 @@ table.w-tbl{width:100%;border-collapse:collapse;min-width:1040px;font-variant-nu
 .w-rpager button[disabled]{opacity:.4;cursor:default}
 .w-rpager button.on{background:var(--w-blue);color:#fff;border-color:var(--w-blue)}
 .w-rpager .nums{display:flex;gap:6px}
-.w-tbl button.cell{border:0;background:transparent;color:inherit;font:inherit;font-weight:700;font-family:var(--w-num);cursor:pointer;padding:4px 6px;border-radius:8px}
-.w-tbl button.cell.on{background:#E7EDFD}
+.w-rhint{margin:14px 0 0;font-size:14px;color:var(--w-ink2)}
+.w-tbl button.cell{border:0;background:transparent;color:inherit;font:inherit;font-weight:700;font-family:var(--w-num);cursor:pointer;padding:4px 6px;border-radius:8px;text-decoration:underline;text-underline-offset:3px}
+.w-tbl button.cell:hover{background:#F4F6FC}
+.w-tbl button.cell.on,.w-tbl button.cell.on:hover{background:#E7EDFD}
 .w-rchart{margin-top:16px;border:1px solid var(--w-line);border-radius:16px;padding:18px 18px 8px;background:#fff}
 .w-rchart .meta{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
 .w-rchart .num{font-family:var(--w-num);font-size:28px;color:var(--w-deep)}
@@ -2639,9 +2641,9 @@ function wRates(){
       <ul class="w-ticks"><li>${tr('无需审核，秒级到账','No review needed, settled in seconds')}</li><li>${tr('支持法币与 USDT 直接互换','Swap directly between fiat and USDT')}</li><li>${tr('支持提现至交易所钱包及个人钱包','Withdraw to exchange or personal wallets')}</li></ul>
       <div style="display:flex;gap:12px;margin-top:26px;flex-wrap:wrap"><button class="w-btn blue sm" data-w-go="academy">${tr('新手教程','Beginner guides')}</button><button class="w-btn line sm" data-w-scroll="w-how">${tr('如何换算','How to convert')}</button></div>${wQPairs()}</div>
     <div>${wCalcBox()}</div></div></div></div></section>
-  <section class="w-sec" id="w-rates" style="padding-top:24px"><div class="w-wrap"><h2 class="w-h2">${tr('今日汇率','Today’s rates')} <span class="w-cd"><span id="w-cd">15</span>s ⟳</span></h2><p class="w-sub">${tr('全部换出币种分页列出。点击数字，查看近期走势。','Every source currency, page by page. Tap a number to see its recent path.')}</p><p class="w-note">${tr('前 6 行沿用 App 示意汇率。其余币种按公开市场汇率静态换算，走势供演示，正式数据以接口为准。人民币暂不列入。','The first six rows keep the app’s sample rates. Other currencies are static public-market rates for this model; the live site will use the rate API. Renminbi is not listed.')}</p>
+  <section class="w-sec" id="w-rates" style="padding-top:24px"><div class="w-wrap"><h2 class="w-h2">${tr('今日汇率','Today’s rates')} <span class="w-cd"><span id="w-cd">15</span>s ⟳</span></h2><p class="w-sub">${tr('全部换出币种分页列出。','Every source currency, page by page.')}</p><p class="w-note">${tr('前 6 行沿用 App 示意汇率。其余币种按公开市场汇率静态换算，走势供演示，正式数据以接口为准。人民币暂不列入。','The first six rows keep the app’s sample rates. Other currencies are static public-market rates for this model; the live site will use the rate API. Renminbi is not listed.')}</p>
     <div class="w-tblw"><table class="w-tbl"><thead><tr><th>${tr('换出币种 → 换入币种','From → To')}</th>${RCOLS.map(c=>`<th><span class="thf">${flag(c[4],18)}</span>${tr(c[0],c[1])}<small>${tr(c[2],c[3])}</small></th>`).join('')}</tr></thead>
-    <tbody></tbody></table></div><div class="w-rpager"></div><div class="w-rchart" id="w-rchart" hidden></div></div></section>
+    <tbody></tbody></table></div><p class="w-rhint">${tr('点选汇率，查看近期走势。','Select a rate to see its recent path.')}</p><div class="w-rchart" id="w-rchart" hidden></div><div class="w-rpager"></div></div></section>
   <section class="w-sec tint"><div class="w-wrap"><h2 class="w-h2 c">${tr('热门货币兑换组合','Popular currency pairs')}</h2><p class="w-sub c">${tr('点击组合，在计算器中查看','Tap a pair to open it in the calculator')}</p>
     <div class="w-g4">${COMBO.map(x=>`<button class="w-combo" data-w-pair="${x[0]}:${x[2]}:${x[4]}" title="${tr('在计算器里打开','Open in calculator')}"><span class="pr"><span class="w-cf">${flag(x[0],24)}<b>${x[0]}</b></span>→<span class="w-cf">${flag(x[2],24)}<b>${x[2]}</b></span></span><span class="vv"><span>${x[4]}<small>${x[0]}</small></span><span style="text-align:right">${fmtRate(+x[4]*rateOf(x[0],x[2]),x[2])}<small>${x[2]}</small></span></span></button>`).join('')}</div></div></section>
   <section class="w-sec"><div class="w-wrap"><h2 class="w-h2 c">${tr('更多币种汇率','More currency pairs')}</h2><p class="w-sub c">${tr('选择币种组合，查看汇率与换算表','Pick a pair to see its rate and conversion table')}</p>${wPairLinks('')}</div></section>
@@ -2660,7 +2662,7 @@ const COLQ=[32.19,32.02,1,0.991,7.66,25830,31.22,1.265,1458];
 const ROWCODE=['PHP','USDT','USD','THB','HKD','SGD'];
 const EXTRA=[['VND','越南盾','Vietnamese dong'],['TWD','新台币','New Taiwan dollar'],['MYR','马来西亚林吉特','Malaysian ringgit'],['JPY','日元','Japanese yen'],['KRW','韩元','South Korean won'],['EUR','欧元','Euro'],['GBP','英镑','British pound'],['AUD','澳元','Australian dollar'],['CAD','加元','Canadian dollar'],['IDR','印尼盾','Indonesian rupiah'],['INR','印度卢比','Indian rupee'],['NZD','新西兰元','New Zealand dollar'],['CHF','瑞士法郎','Swiss franc'],['AED','阿联酋迪拉姆','UAE dirham'],['SEK','瑞典克朗','Swedish krona'],['NOK','挪威克朗','Norwegian krone'],['DKK','丹麦克朗','Danish krone'],['PLN','波兰兹罗提','Polish zloty'],['CZK','捷克克朗','Czech koruna'],['HUF','匈牙利福林','Hungarian forint'],['RON','罗马尼亚列伊','Romanian leu'],['TRY','土耳其里拉','Turkish lira'],['ZAR','南非兰特','South African rand'],['BRL','巴西雷亚尔','Brazilian real'],['MXN','墨西哥比索','Mexican peso'],['ILS','以色列新谢克尔','Israeli shekel']];
 const RPAGE=8;
-let ratePage=0, ratePick=null;
+let ratePage=0, ratePick='0:0';
 function seriesPer(code){if(code==='USDT'||code==='USD')return FXDATES.map(()=>1);return FXR[code]}
 function colPer(j){const base=seriesPer(COLCODE[j]),k=COLQ[j]/base[base.length-1];return base.map(v=>v*k)}
 function fmtQ(v){if(v>=1000)return Math.round(v).toLocaleString('en-US');const d=v>=10?100:1000;return String(Math.round(v*d)/d)}
