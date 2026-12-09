@@ -432,10 +432,16 @@ table.w-tbl{width:100%;border-collapse:collapse;min-width:1040px;font-variant-nu
 .w-tbl button.cell{border:0;background:transparent;color:inherit;font:inherit;font-weight:700;font-family:var(--w-num);cursor:pointer;padding:4px 6px;border-radius:8px;text-decoration:underline;text-underline-offset:3px}
 .w-tbl button.cell:hover{background:#F4F6FC}
 .w-tbl button.cell.on,.w-tbl button.cell.on:hover{background:#E7EDFD}
-.w-rchart{margin-top:16px;border:1px solid var(--w-line);border-radius:16px;padding:18px 18px 8px;background:#fff}
+.w-rchart{position:relative;margin-top:16px;border:1px solid var(--w-line);border-radius:16px;padding:18px 18px 8px;background:#fff}
+.w-rchart svg{cursor:crosshair}
+.w-rtip{position:absolute;z-index:3;pointer-events:none;background:#0B1E66;color:#fff;border-radius:8px;padding:6px 10px;font-size:12px;line-height:1.35;white-space:nowrap}
+.w-rtip b{display:block;font-family:var(--w-num);font-size:14px;font-weight:700}
+.w-rchg{display:inline-block;margin-top:4px;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
+.w-rchg.up{color:#12A27A}
+.w-rchg.dn{color:#C0392B}
 .w-rchart .meta{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
 .w-rchart .num{font-family:var(--w-num);font-size:28px;color:var(--w-deep)}
-.w-rchart svg{width:100%;height:auto;display:block;margin-top:8px}
+.w-rchart svg{width:100%;height:auto;display:block;margin-top:8px;cursor:crosshair}
 .w-rchart .stat{display:flex;gap:16px;flex-wrap:wrap;color:var(--w-ink3);font-size:13px;font-variant-numeric:tabular-nums}
 
 .w-g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:32px}
@@ -2702,16 +2708,39 @@ function bindRates(){
     if(!ratePick){box.hidden=true;box.innerHTML='';return}
     const [ri,j]=ratePick.split(':').map(Number),row=rows[ri],ch=chartOf(row,j);
     if(!ch){box.hidden=true;return}
-    const win=rateWindow(ch.nums),nums=win.nums,dates=win.dates,w=640,h=200,pad=32;
-    const min=Math.min(...nums),max=Math.max(...nums),span=(max-min)||Math.abs(max)*0.01||1,lo=min-span*0.2,hi=max+span*0.2,nlen=Math.max(nums.length-1,1);
-    const X=i=>pad+(w-pad*2)*i/nlen,Y=v=>h-pad-(h-pad*2)*(v-lo)/(hi-lo);
+    const win=rateWindow(ch.nums),nums=win.nums,dates=win.dates,w=640,h=228,padL=4,padR=76,padT=14,padB=26;
+    const min=Math.min(...nums),max=Math.max(...nums),span=(max-min)||Math.abs(max)*0.01||1,lo=min-span*0.18,hi=max+span*0.18,nlen=Math.max(nums.length-1,1);
+    const X=i=>padL+(w-padL-padR)*i/nlen,Y=v=>padT+(h-padT-padB)*(1-(v-lo)/(hi-lo));
     const d=nums.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join(' ');
+    const baseY=(h-padB).toFixed(1);
+    const ticks=[max,(max+min)/2,min];
+    const grid=ticks.map(v=>{const y=Y(v).toFixed(1);return `<line x1="${padL}" y1="${y}" x2="${w-padR}" y2="${y}" stroke="#E2E7F1"/><text x="${w-padR+8}" y="${(+y+4).toFixed(1)}" fill="#8A93A6" font-size="11" font-family="Manrope,sans-serif">${ch.op}${fmtQ(v)}</text>`}).join('');
+    const long=(new Date(dates.at(-1))-new Date(dates[0]))>100*864e5;
+    const xlab=i=>{const anchor=i===0?'start':i===nums.length-1?'end':'middle';const label=long?dates[i].slice(0,7):dates[i].slice(5);return `<text x="${X(i).toFixed(1)}" y="${h-6}" text-anchor="${anchor}" fill="#8A93A6" font-size="11" font-family="Manrope,sans-serif">${label}</text>`};
+    const xlabels=[0,Math.floor((nums.length-1)/2),nums.length-1].filter((v,i,a)=>a.indexOf(v)===i).map(xlab).join('');
+    const pct=(nums.at(-1)-nums[0])/Math.abs(nums[0]||1)*100,cls=pct>0.005?'up':pct<-0.005?'dn':'';
+    const pctS=(pct>0?'+':'')+pct.toFixed(2)+'%';
     const col=RCOLS[j];
     box.hidden=false;
-    box.innerHTML=`<div class="meta"><div><b style="display:block;font-size:18px">${tr(row.zh,row.en)} → ${tr(col[0],col[1])} ${tr(col[2],col[3])}</b></div><b class="num">${row.cells[j]}</b></div>
+    box.innerHTML=`<div class="meta"><div><b style="display:block;font-size:18px">${tr(row.zh,row.en)} → ${tr(col[0],col[1])} ${tr(col[2],col[3])}</b><span class="w-rchg ${cls}">${tr('区间变动','Change')} ${pctS}</span></div><b class="num">${row.cells[j]}</b></div>
       <div class="w-rrange">${RANGES.map(r=>`<button type="button" class="${rateRange===r[0]?'on':''}" data-rrange="${r[0]}">${tr(r[2],r[3])}</button>`).join('')}</div>
-      <svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${tr('汇率走势','Rate path')}"><line x1="${pad}" y1="${h-pad}" x2="${w-pad}" y2="${h-pad}" stroke="#E2E7F1"/><path d="${d} L${X(nums.length-1).toFixed(1)} ${h-pad} L${X(0).toFixed(1)} ${h-pad} Z" fill="rgba(47,85,224,.12)"/><path d="${d}" fill="none" stroke="#2F55E0" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${X(nums.length-1).toFixed(1)}" cy="${Y(nums[nums.length-1]).toFixed(1)}" r="4" fill="#2F55E0"/></svg>
-      <div class="stat"><span>${tr('最高','High')} ${ch.op}${fmtQ(Math.max(...nums))}</span><span>${tr('最低','Low')} ${ch.op}${fmtQ(Math.min(...nums))}</span><span>${dates[0]} – ${dates[dates.length-1]}</span></div>`;
+      <svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${tr('汇率走势','Rate path')}">${grid}<line x1="${padL}" y1="${baseY}" x2="${w-padR}" y2="${baseY}" stroke="#E2E7F1"/>${xlabels}<path d="${d} L${X(nums.length-1).toFixed(1)} ${baseY} L${X(0).toFixed(1)} ${baseY} Z" fill="rgba(47,85,224,.12)"/><path d="${d}" fill="none" stroke="#2F55E0" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><line class="xh" y1="${padT}" y2="${baseY}" stroke="#8AA0E0" stroke-dasharray="3 3" visibility="hidden"/><line class="yh" x2="${w-padR}" stroke="#8AA0E0" stroke-dasharray="3 3" visibility="hidden"/><circle class="dot" r="4.5" fill="#fff" stroke="#2F55E0" stroke-width="2" visibility="hidden"/></svg>
+      <div class="stat"><span>${tr('最高','High')} ${ch.op}${fmtQ(max)}</span><span>${tr('最低','Low')} ${ch.op}${fmtQ(min)}</span><span>${dates[0]} – ${dates.at(-1)}</span></div>
+      <div class="w-rtip" hidden><b></b><span></span></div>`;
+    const svg=box.querySelector('svg'),xs=nums.map((_,i)=>X(i)),ys=nums.map(Y);
+    const hide=()=>{svg.querySelectorAll('.xh,.yh,.dot').forEach(n=>n.setAttribute('visibility','hidden'));box.querySelector('.w-rtip').hidden=true};
+    box.onpointerleave=hide;
+    svg.onpointermove=e=>{
+      const rec=svg.getBoundingClientRect(),mx=(e.clientX-rec.left)/rec.width*w;
+      let bi=0,bd=1e9;xs.forEach((x,i)=>{const dd=Math.abs(x-mx);if(dd<bd){bd=dd;bi=i}});
+      const x=xs[bi],y=ys[bi],xh=svg.querySelector('.xh'),yh=svg.querySelector('.yh'),dot=svg.querySelector('.dot'),tip=box.querySelector('.w-rtip');
+      xh.setAttribute('x1',x);xh.setAttribute('x2',x);xh.setAttribute('visibility','visible');
+      yh.setAttribute('x1',x);yh.setAttribute('y1',y);yh.setAttribute('y2',y);yh.setAttribute('visibility','visible');
+      dot.setAttribute('cx',x);dot.setAttribute('cy',y);dot.setAttribute('visibility','visible');
+      tip.hidden=false;tip.querySelector('b').textContent=ch.op+fmtQ(nums[bi]);tip.querySelector('span').textContent=dates[bi];
+      const card=box.getBoundingClientRect(),tipX=rec.left-card.left+(x/w)*rec.width,tipY=rec.top-card.top+(y/h)*rec.height,above=tipY>72;
+      tip.style.left=tipX+'px';tip.style.top=tipY+'px';tip.style.transform=above?'translate(-50%,-120%)':'translate(-50%,14px)';
+    };
   };
   const paint=()=>{
     const slice=rows.slice(ratePage*RPAGE,(ratePage+1)*RPAGE);
