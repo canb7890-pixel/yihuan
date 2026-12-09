@@ -1900,7 +1900,7 @@ document.addEventListener('mousedown',e=>{if(e.target.closest('button.tb'))e.pre
 const NAV=[
   {h:'内容'},{r:'contents',t:'内容列表',ic:'M4 5h16M4 10h16M4 15h10'},{r:'slots',t:'展示位',ic:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'},{r:'cats',t:'分类管理',ic:'M4 6h6l2 2h8v10H4z'},
   {h:'合作'},{r:'apps',t:'合作申请',ic:'M4 12l5 5L20 6',badge:()=>S.apps.filter(a=>a.status==='pending').length},
-  {h:'官网'},{r:'site',t:'官网前台',ic:'M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18'},
+  {h:'官网'},{r:'fx',t:'汇率展示',ic:'M4 19V5M4 19h16M8 16V9M12 16V7M16 16v-4'},{r:'site',t:'官网前台',ic:'M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18'},
   {h:'系统'},{r:'settings',t:'系统设置',ic:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v3M12 19v3M2 12h3M19 12h3'}
 ];
 function svg(d,s=18){return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`}
@@ -1944,6 +1944,7 @@ function route(){
   if(r==='new')return pageNew(arg);
   E=null;
   if(r==='slots')return pageSlots();
+  if(r==='fx')return pageFx();
   if(r==='cats')return pageCats();
   if(r==='apps')return pageApps();
   if(r==='settings')return pageSettings();
@@ -2361,39 +2362,39 @@ function siteGo(key){if(PATHMODE){history.pushState(null,'',sitePath(key));route
 /* 币种组合落地页、城市落地页 */
 const SEO_PAIRS=[['USDT','PHP'],['USDT','VND'],['USDT','THB'],['USDT','SGD'],['USDT','USD'],['USDT','MYR'],['USDT','HKD'],['USDT','JPY'],['SGD','VND'],['USD','PHP'],['PHP','USDT'],['THB','USDT'],['USD','VND']];
 const pairSlug=(a,b)=>(a+'-'+b).toLowerCase();
-const pairFrom=slug=>{const [a,b]=(slug||'').toUpperCase().split('-');return CURW.find(x=>x.c===a)&&CURW.find(x=>x.c===b)?[a,b]:null};
+const pairFrom=slug=>{const p=(slug||'').toUpperCase().split('-');if(p.length!==2)return null;return SEO_PAIRS.find(x=>x[0]===p[0]&&x[1]===p[1])||null};
 const curName=c=>{const x=CURW.find(y=>y.c===c);return x?(SL==='zh'?x.n:x.e):c};
 const CITIES=[['hanoi','河内','Hanoi','VND','越南','Vietnam'],['ho-chi-minh-city','胡志明市','Ho Chi Minh City','VND','越南','Vietnam'],['manila','马尼拉','Manila','PHP','菲律宾','the Philippines'],['kuala-lumpur','吉隆坡','Kuala Lumpur','MYR','马来西亚','Malaysia'],['singapore','新加坡','Singapore','SGD','新加坡','Singapore'],['hong-kong','香港','Hong Kong','HKD','香港','Hong Kong'],['tokyo','东京','Tokyo','JPY','日本','Japan']];
 let CALC_INIT=null;
-function wPairLinks(cur){return `<div class="w-plinks">${SEO_PAIRS.filter(([a,b])=>pairSlug(a,b)!==cur).map(([a,b])=>`<a href="${sitePath('rates/'+pairSlug(a,b))}" data-w-go="rates/${pairSlug(a,b)}">${flag(a,18)}${flag(b,18)}<span>${a} → ${b}</span><b>${fmtRate(rateOf(a,b),b)}</b></a>`).join('')}</div>`}
+function wPairLinks(cur){return `<div class="w-plinks">${SEO_PAIRS.filter(([a,b])=>pairSlug(a,b)!==cur).map(([a,b])=>`<a href="${sitePath('rates/'+pairSlug(a,b))}" data-w-go="rates/${pairSlug(a,b)}">${flag(a,18)}${flag(b,18)}<span>${a} → ${b}</span><b class="w-qrate">${quoteBit(a,b)}</b></a>`).join('')}</div>`}
 function wPair(slug){
-  const pr=pairFrom(slug);if(!pr)return wRates();const [a,b]=pr,r=rateOf(a,b);CALC_INIT=[a,b];
+  const pr=pairFrom(slug);if(!pr)return wRates();const [a,b]=pr,st=pairState(a,b),r=st==='ok'?rateOf(a,b):0;if(st==='ok')CALC_INIT=[a,b];
   const amtsOf=c=>c==='VND'?[100000,1000000,10000000,100000000]:['PHP','THB','TWD','JPY'].includes(c)?[100,1000,10000,100000]:[1,10,100,1000,10000];const amts=amtsOf(a);
   const fm=(v,c)=>v.toLocaleString('en-US',{maximumFractionDigits:c==='VND'?0:2});
   return `<section class="w-phero">${wRings('ph')}<div class="w-wrap w-split"><div>
     <nav class="w-crumb" aria-label="breadcrumb"><a href="${sitePath('home')}" data-w-go="home">${tr('首页','Home')}</a> / <a href="${sitePath('rates')}" data-w-go="rates">${tr('实时汇率','Live rates')}</a> / <span>${a}/${b}</span></nav>
     <h1 class="w-h2">${tr(`${curName(a)}兑${curName(b)}汇率`,`${curName(a)} to ${curName(b)} rate`)}</h1>
-    <div class="w-pbig">${flag(a,34)}${flag(b,34)}<b>1 ${a} = ${fmtRate(r,b)} ${b}</b></div>
+    <div class="w-pbig">${flag(a,34)}${flag(b,34)}<b>${st==='ok'?`1 ${a} = ${fmtRate(r,b)} ${b}`:tr('暂停报价','Quotation paused')}</b></div>
     <p class="w-sub">${tr(`汇率实时更新，计算结果仅供参考，以 App 内下单页为准。在易换换汇 0 手续费，确认即到账。`,`Rates update live. Results are for reference; the final rate is confirmed in the app. Zero exchange fees, settled the moment you confirm.`)}</p>
     </div>${wCalcBox()}</div></section>
   <section class="w-sec"><div class="w-wrap"><h2 class="w-h2">${tr(`${a} 兑 ${b} 换算表`,`${a} to ${b} conversion table`)}</h2>
-    <div class="w-ctbl"><table><thead><tr><th>${a}</th><th>${b}</th></tr></thead><tbody>${amts.map(n=>`<tr><td>${fm(n,a)} ${a}</td><td><b>${fm(n*r,b)} ${b}</b></td></tr>`).join('')}</tbody></table>
-    <table><thead><tr><th>${b}</th><th>${a}</th></tr></thead><tbody>${amtsOf(b).map(m=>`<tr><td>${fm(m,b)} ${b}</td><td><b>${fm(m/r,a)} ${a}</b></td></tr>`).join('')}</tbody></table></div>
+    <div class="w-ctbl"><table><thead><tr><th>${a}</th><th>${b}</th></tr></thead><tbody>${amts.map(n=>`<tr><td>${fm(n,a)} ${a}</td><td><b>${st==='ok'?fm(n*r,b)+' '+b:tr('暂停报价','Quotation paused')}</b></td></tr>`).join('')}</tbody></table>
+    <table><thead><tr><th>${b}</th><th>${a}</th></tr></thead><tbody>${amtsOf(b).map(m=>`<tr><td>${fm(m,b)} ${b}</td><td><b>${st==='ok'?fm(m/r,a)+' '+a:tr('暂停报价','Quotation paused')}</b></td></tr>`).join('')}</tbody></table></div>
     <p class="w-note">${tr('汇率仅供参考，以实际交易为准','Rates are for reference only. The final rate is confirmed when you order.')}</p></div></section>
   <section class="w-sec tint"><div class="w-wrap"><h2 class="w-h2">${tr('其他币种组合','Other currency pairs')}</h2>${wPairLinks(slug)}</div></section>
   ${wManage(tr('以实时汇率，<br>在 App 内下单','Order in the app<br>at live rates'),tr('App 内可查看全部币种汇率，下单前确认到账金额。','See every rate in the app and confirm what you receive before you order.'))}`;
 }
 function wCity(slug){
   const c=CITIES.find(x=>x[0]===slug);if(!c)return wHome();const [,cz,ce,cur,rz,re]=c;
-  const local=SEO_PAIRS.filter(([a,b])=>a===cur||b===cur);const list=local.length?local:SEO_PAIRS.slice(0,4);
+  const local=SEO_PAIRS.filter(([a,b])=>a===cur||b===cur);
   return `<section class="w-phero">${wRings('ph')}<div class="w-wrap"><nav class="w-crumb" aria-label="breadcrumb"><a href="${sitePath('home')}" data-w-go="home">${tr('首页','Home')}</a> / <span>${tr(cz+'换汇',ce)}</span></nav>
     <h1 class="w-h2">${tr(`${cz}换汇`,`Currency exchange in ${ce}`)}</h1>
     <p class="w-sub" style="max-width:40em">${tr(`在${rz}，可通过易换 App 在线换汇、查询实时汇率并办理国际汇款。换汇 0 手续费，确认即到账。`,`In ${re}, use the Yihuan app to exchange currency online, check live rates and send money across borders. Zero exchange fees, settled the moment you confirm.`)}</p>
     <div class="w-chips" style="margin-top:22px"><span>${flag(cur,18)}${cur}</span></div></div></section>
-  <section class="w-sec"><div class="w-wrap"><h2 class="w-h2">${local.length?tr(`${cur} 相关汇率`,`${cur} rates`):tr('常用汇率','Popular rates')}</h2>${local.length?'':`<p class="w-sub">${tr(`${cur} 汇率请在 App 内查询。`,`Check ${cur} rates in the app.`)}</p>`}
-    <div class="w-plinks">${list.map(([a,b])=>`<a href="${sitePath('rates/'+pairSlug(a,b))}" data-w-go="rates/${pairSlug(a,b)}">${flag(a,18)}${flag(b,18)}<span>${a} → ${b}</span><b>${fmtRate(rateOf(a,b),b)}</b></a>`).join('')}</div></div></section>
-  ${local.length?`<section class="w-sec" style="padding-top:0"><div class="w-wrap"><h2 class="w-h2">${tr(`USDT 兑 ${cur} 常用金额`,`USDT to ${cur}: common amounts`)}</h2><div class="w-ctbl"><table><thead><tr><th>USDT</th><th>${cur}</th></tr></thead><tbody>${[10,100,500,1000,5000].map(n=>`<tr><td>${n.toLocaleString('en-US')} USDT</td><td><b>${(n*rateOf('USDT',cur)).toLocaleString('en-US',{maximumFractionDigits:cur==='VND'||cur==='JPY'?0:2})} ${cur}</b></td></tr>`).join('')}</tbody></table>
-    <table><thead><tr><th>${cur}</th><th>USDT</th></tr></thead><tbody>${(cur==='VND'?[100000,1000000,5000000,10000000,50000000]:cur==='JPY'||cur==='PHP'?[1000,10000,50000,100000,500000]:[10,100,1000,5000,10000]).map(n=>`<tr><td>${n.toLocaleString('en-US')} ${cur}</td><td><b>${fm2(n*rateOf(cur,'USDT'))} USDT</b></td></tr>`).join('')}</tbody></table></div><p class="w-note">${tr('汇率仅供参考，以实际交易为准','Rates are for reference only. The final rate is confirmed when you order.')}</p></div></section>`:''}
+  ${local.length?`<section class="w-sec"><div class="w-wrap"><h2 class="w-h2">${tr(`${cur} 相关汇率`,`${cur} rates`)}</h2>
+    <div class="w-plinks">${local.map(([a,b])=>`<a href="${sitePath('rates/'+pairSlug(a,b))}" data-w-go="rates/${pairSlug(a,b)}">${flag(a,18)}${flag(b,18)}<span>${a} → ${b}</span><b class="w-qrate">${quoteBit(a,b)}</b></a>`).join('')}</div></div></section>`:''}
+  ${local.length?`<section class="w-sec" style="padding-top:0"><div class="w-wrap"><h2 class="w-h2">${tr(`USDT 兑 ${cur} 常用金额`,`USDT to ${cur}: common amounts`)}</h2><div class="w-ctbl"><table><thead><tr><th>USDT</th><th>${cur}</th></tr></thead><tbody>${[10,100,500,1000,5000].map(n=>`<tr><td>${n.toLocaleString('en-US')} USDT</td><td><b>${pairState('USDT',cur)==='ok'?(n*rateOf('USDT',cur)).toLocaleString('en-US',{maximumFractionDigits:cur==='VND'||cur==='JPY'?0:2})+' '+cur:tr(pairState('USDT',cur)==='down'?'暂无报价':'暂停报价',pairState('USDT',cur)==='down'?'Rate unavailable':'Quotation paused')}</b></td></tr>`).join('')}</tbody></table>
+    <table><thead><tr><th>${cur}</th><th>USDT</th></tr></thead><tbody>${(cur==='VND'?[100000,1000000,5000000,10000000,50000000]:cur==='JPY'||cur==='PHP'?[1000,10000,50000,100000,500000]:[10,100,1000,5000,10000]).map(n=>`<tr><td>${n.toLocaleString('en-US')} ${cur}</td><td><b>${pairState(cur,'USDT')==='ok'?fm2(n*rateOf(cur,'USDT'))+' USDT':tr(pairState(cur,'USDT')==='down'?'暂无报价':'暂停报价',pairState(cur,'USDT')==='down'?'Rate unavailable':'Quotation paused')}</b></td></tr>`).join('')}</tbody></table></div><p class="w-note">${tr('汇率仅供参考，以实际交易为准','Rates are for reference only. The final rate is confirmed when you order.')}</p></div></section>`:''}
   <section class="w-sec tint"><div class="w-wrap"><h2 class="w-h2">${tr('可办理的服务','Available services')}</h2><div class="w-g3">${HSVC.slice(0,2).concat([HSVC[3]]).map(([ic,z,e,dz,de])=>`<a class="w-svc" href="${sitePath('service')}" data-w-go="service"><i>${svg(ic,24)}</i><b>${tr(z,e)}</b><small>${tr(dz,de)}</small></a>`).join('')}</div>
     <h3 style="margin:40px 0 14px;font-size:18px">${tr('其他服务地区','Other locations')}</h3><div class="w-chips">${CITIES.filter(x=>x[0]!==slug).map(x=>`<a href="${sitePath('city/'+x[0])}" data-w-go="city/${x[0]}">${flag(x[3],18)}${tr(x[1],x[2])}</a>`).join('')}</div></div></section>
   ${wManage(tr(`在${cz}，<br>一个 App 管理资金`,`Manage your money<br>in ${ce} with one app`),tr('注册即可使用，无需在多个平台间切换。','Sign up and start. No need to switch between platforms.'))}`;
@@ -2409,9 +2410,9 @@ function setSeo(parts){
     apply:[tr('商务合作','Partner with us')+B,tr('易换面向支付通道、汇款服务、线下兑换门店及跨境贸易企业开放合作，提供多币种兑换与资金结算服务。','Yihuan partners with payment channels, remittance services, exchange stores and cross-border trade businesses.')],
     about:[tr('关于我们','About us')+B,tr('易换是服务东南亚及亚太地区的换汇与汇款平台，提供中文、英文、越南语服务。','Yihuan provides exchange and transfer services for Southeast Asia and Asia-Pacific, with support in Chinese, English and Vietnamese.')]};
   const NAV={rates:tr('实时汇率','Live rates'),service:tr('服务与优势','Services'),academy:tr('新手学院','Academy'),apply:tr('商务合作','Partner with us'),about:tr('关于我们','About us')};
-  if(page==='rates'&&arg[0]&&pairFrom(arg[0])){const [a,b]=pairFrom(arg[0]),r=fmtRate(rateOf(a,b),b);
-    t=tr(`${curName(a)}兑${curName(b)}汇率（1 ${a} = ${r} ${b}）`,`${a} to ${b} rate today (1 ${a} = ${r} ${b})`)+B;
-    d=tr(`今日 ${a} 兑 ${b} 实时汇率 1 ${a} = ${r} ${b}，在线换算到账金额。易换换汇 0 手续费，确认即到账。`,`Live ${a} to ${b} rate: 1 ${a} = ${r} ${b}. Calculate what you receive. Zero exchange fees with Yihuan.`);
+  if(page==='rates'&&arg[0]&&pairFrom(arg[0])){const [a,b]=pairFrom(arg[0]),ok=pairState(a,b)==='ok',r=ok?fmtRate(rateOf(a,b),b):'';
+    t=(ok?tr(`${curName(a)}兑${curName(b)}汇率（1 ${a} = ${r} ${b}）`,`${a} to ${b} rate today (1 ${a} = ${r} ${b})`):tr(`${curName(a)}兑${curName(b)}汇率`,`${a} to ${b} rate`))+B;
+    d=(ok?tr(`今日 ${a} 兑 ${b} 实时汇率 1 ${a} = ${r} ${b}，在线换算到账金额。易换换汇 0 手续费，确认即到账。`,`Live ${a} to ${b} rate: 1 ${a} = ${r} ${b}. Calculate what you receive. Zero exchange fees with Yihuan.`):tr(`${curName(a)}兑${curName(b)}暂时没有报价。页面保留，恢复报价后会显示汇率。`,`Quotation for ${a} to ${b} is paused. This page stays up and will show the rate when it returns.`));
     crumbs.push([NAV.rates,'rates'],[`${a}/${b}`,key]);}
   else if(SUBP[key]){const sp=SUBP[key];t=sp.title()+B;d=sp.desc();const pa=sp.parent&&sp.parent();if(pa)crumbs.push([pa[1],pa[0]]);crumbs.push([sp.name(),key]);}
   else if(page==='city'){const c=CITIES.find(x=>x[0]===arg[0])||CITIES[0];t=tr(`${c[1]}换汇：实时汇率与国际汇款`,`Currency exchange in ${c[2]}: live rates and transfers`)+B;d=tr(`在${c[1]}${c[1]===c[4]?'':'（'+c[4]+'）'}通过易换在线换汇、查询 ${c[3]} 实时汇率并办理国际汇款，换汇 0 手续费，确认即到账。`,`Exchange currency online in ${c[2]}${c[2]===c[5]?'':', '+c[5]}, check live ${c[3]} rates and send money with Yihuan. Zero exchange fees.`);crumbs.push([tr(c[1]+'换汇',c[2]),key]);}
@@ -2546,8 +2547,7 @@ SUBP['complaints']={nav:'about',name:()=>tr('提交投诉','Complaints'),parent:
 
 /* 视觉母题：两枚交叠的圆环，代表两种货币互换 */
 function wRings(cls){return `<svg class="w-rings ${cls||''}" viewBox="0 0 600 400" aria-hidden="true"><circle cx="230" cy="200" r="170"/><circle cx="370" cy="200" r="170"/></svg>`}
-function wQPairs(){return `<div class="w-qpairs">${[['PHP','USDT',10000],['USDT','VND',100],['SGD','VND',100]].map(([a,b,n])=>`<button data-w-pair="${a}:${b}:${n}">${flag(a,20)}${flag(b,20)}<span>${a} → ${b}</span></button>`).join('')}</div>`}
-const HPAIRS=[['USDT','PHP'],['USDT','VND'],['USDT','THB'],['USDT','SGD'],['SGD','VND'],['USD','PHP']];
+function wQPairs(){const rows=hotView('q');if(!rows.length)return '';return `<div class="w-qpairs">${rows.map(r=>`<button data-w-pair="${r.a}:${r.b}:${r.amt}">${flag(r.a,20)}${flag(r.b,20)}<span>${r.a} → ${r.b}</span></button>`).join('')}</div>`}
 function wHomeMore(){
   const start=slotLive('s3').slice(0,3);
   const [big,...rest]=HSVC;
@@ -2595,7 +2595,7 @@ function wHome(){
     <div class="w-phones">${wDev('home','p1')}${wDev('exchange','p2')}<span class="w-float f1" aria-hidden="true"><i>${svg('M5 12l5 5L20 7',16)}</i><span><small>${tr('换汇','Exchange')}</small><b>${tr('换汇 0 手续费','Zero exchange fees')}</b></span></span><span class="w-float f2" aria-hidden="true"><i>${svg('M13 3L5 14h6l-1 7 8-11h-6z',16)}</i><span><small>USDT → PHP</small><b>${tr('秒级到账','Settled in seconds')}</b></span></span></div></div>
     <div class="w-wrap"><div class="w-board">
       <div class="st"><div><b>40+</b><span>${tr('支持币种','Currencies')}</span></div><div><b>${tr('秒级','In seconds')}</b><span>${tr('换汇到账','Exchange settlement')}</span></div><div><b>${tr('7×24','24/7')}</b><span>${tr('在线客服','Support')}</span></div></div>
-      <div class="rt"><span class="lv"><i></i><span>${tr('实时汇率','Live rates')}</span></span>${HPAIRS.map(([a,b])=>`<button data-w-pair="${a}:${b}:1"><span class="fp">${flag(a,17)}${flag(b,17)}</span><span><em>${a}/${b}</em><strong>${fmtRate(rateOf(a,b),b)}</strong></span></button>`).join('')}</div>
+      <div class="rt"><span class="lv"><i></i><span>${tr('实时汇率','Live rates')}</span></span>${hotView('svc').map(r=>`<button data-w-pair="${r.a}:${r.b}:1"><span class="fp">${flag(r.a,17)}${flag(r.b,17)}</span><span><em>${r.a}/${r.b}</em><strong class="w-qrate">${r.st==='down'?tr('暂无报价','Rate unavailable'):fmtRate(rateOf(r.a,r.b),r.b)}</strong></span></button>`).join('')}</div>
     </div></div></section>
   <section class="w-sec w-calc-sec" id="w-calc"><div class="w-wrap w-split"><div><h2 class="w-h2 xl">${tr('实时汇率，<br>秒级兑换','Live rates,<br>exchanged in seconds')}</h2><p class="lead">${tr('换汇免手续费，确认即到账。','No exchange fees. Settled the moment you confirm.')}</p>
       <ul class="w-ticks">${[['无需审核，秒级到账','No review needed, settled in seconds'],['支持法币与 USDT 直接互换','Swap directly between fiat and USDT'],['支持提现至交易所钱包及个人钱包','Withdraw to exchange or personal wallets']].map(([z,e])=>`<li>${tr(z,e)}</li>`).join('')}</ul>
@@ -2624,7 +2624,7 @@ function wCalcBox(){
 }
 function bindCalc(){
   const f=$('#wf'),t=$('#wt'),a=$('#wa');if(!f)return;
-  [f,t].forEach(s=>s.innerHTML=CURW.map(x=>`<option value="${x.c}">${SL==='zh'?x.n:x.e} ${x.c==='USDT'?'':x.c}</option>`).join(''));f.value=(CALC_INIT||['PHP','USDT'])[0];t.value=(CALC_INIT||['PHP','USDT'])[1];if(CALC_INIT)a.value=CALC_INIT[0]==='VND'?'1,000,000':CALC_INIT[0]==='PHP'||CALC_INIT[0]==='THB'?'10,000':'100';
+  [f,t].forEach(s=>s.innerHTML=CURW.map(x=>`<option value="${x.c}">${SL==='zh'?x.n:x.e} ${x.c==='USDT'?'':x.c}</option>`).join(''));f.value=(CALC_INIT||['PHP','USDT'])[0];t.value=(CALC_INIT||['PHP','USDT'])[1];if(CALC_INIT)a.value=sampleAmt(CALC_INIT[0]).toLocaleString('en-US');
   const p=v=>{const n=parseFloat(String(v).replace(/,/g,''));return isFinite(n)?n:0};
   const fm=(v,c,d)=>v.toLocaleString('en-US',{minimumFractionDigits:d?(c==='VND'?0:2):0,maximumFractionDigits:c==='VND'?0:2});
   const calc=()=>{const A=CURW.find(x=>x.c===f.value),B=CURW.find(x=>x.c===t.value);$('#wff').innerHTML=flag(A.c,26);$('#wtf').innerHTML=flag(B.c,26);$('#wo').textContent=fm(p(a.value)/A.r*B.r,B.c,1);const one=B.r/A.r;$('#wrl').textContent='1 '+A.c+' ≈ '+(one>=1?fm(one,'x',1):one.toPrecision(4))+' '+B.c};
@@ -2641,6 +2641,48 @@ const fmtRate=(v,c)=>v>=100?Math.round(v).toLocaleString('en-US'):v>=1?v.toFixed
 const RCOLS=[['泰铢','Baht','转账','Transfer','THB','#6A4BC4'],['泰铢','Baht','现金','Cash','THB','#6A4BC4'],['USDT','USDT','数字货币','Crypto','USDT','#2F9E7A'],['菲美金','PH USD','USD','USD','USD','#3B5998'],['港元','HKD','存现','Cash deposit','HKD','#C0392B'],['越南盾','Dong','转账','Transfer','VND','#C0392B'],['新台币','TWD','转账','Transfer','TWD','#1F5FA8'],['新加坡元','SGD','转账','Transfer','SGD','#0F7C8C'],['韩元','Won','转账','Transfer','KRW','#14213D']];
 const RROWS=[['菲律宾比索','Philippine peso','PHP',['÷1.884','÷1.894','÷63.75','÷60.55','÷7.91','x429','÷1.932','÷47.92','x23.71']],['USDT','USDT','Tether',['x32.19','x32.02','—','x0.991','x7.66','x25830','x31.22','x1.265','x1458']],['菲美金','PH USD','USD',['x32.83','x32.66','x0.988','—','x7.64','x25766','x31.14','x1.262','x1455']],['YH泰铢','YH Baht','THB',['—','x0.995','÷32.83','÷32.62','x4.24','x795','x0.96','÷25.94','x44.87']],['港元','HKD','HKD',['x4.15','x4.09','÷7.67','÷7.65','—','x3368','x4.05','÷6.04','x183.8']],['新加坡元','SGD','SGD',['x25.47','x25.22','÷1.253','÷1.250','x6.34','x20340','x24.73','—','x1150']]];
 const COMBO=[['PHP','#1F3A8A','USDT','#2F9E7A','100','比索','peso'],['SGD','#0F7C8C','VND','#C0392B','1','新加坡元','SGD'],['USDT','#2F9E7A','VND','#C0392B','1','USDT','USDT'],['USDT','#2F9E7A','USD','#3B5998','1','USDT','USDT'],['USD','#3B5998','PHP','#1F3A8A','1','美元','USD'],['USDT','#2F9E7A','THB','#6A4BC4','1','USDT','USDT'],['THB','#6A4BC4','SGD','#0F7C8C','1','泰铢','baht'],['PHP','#1F3A8A','TWD','#1F5FA8','1','比索','peso']];
+/* 收录名单 = SEO_PAIRS，只增不减。热门对未保存配置时用下面三份静态名单。FX 为后台保存后的总名单。 */
+const EXCLUDE=['CNY','MMK','KHR'];
+const SAMPLE_AMT={PHP:10000,THB:10000,VND:1000000,JPY:10000,TWD:1000};
+function sampleAmt(c){return SAMPLE_AMT[c]||100}
+let QUOTE_GAP=new Set();
+let FX=null,FXLOG=[];
+const STATIC_HOT={
+  q:[['PHP','USDT',10000],['USDT','VND',100],['SGD','VND',100]],
+  hot:COMBO.map(x=>[x[0],x[2],+x[4]]),
+  svc:[['USDT','PHP'],['USDT','VND'],['USDT','THB'],['USDT','SGD'],['SGD','VND'],['USD','PHP']]
+};
+function pairState(a,b){
+  if(RATE_FAIL)return 'down';
+  if(EXCLUDE.includes(a)||EXCLUDE.includes(b))return 'gap';
+  if(!CURW.some(x=>x.c===a)||!CURW.some(x=>x.c===b)||QUOTE_GAP.has(pairSlug(a,b)))return 'gap';
+  return 'ok';
+}
+function quoteBit(a,b){const st=pairState(a,b);if(st==='ok')return fmtRate(rateOf(a,b),b);return tr(st==='down'?'暂无报价':'暂停报价',st==='down'?'Rate unavailable':'Quotation paused')}
+function hotView(place){
+  const cap={q:3,hot:8,svc:6}[place];
+  if(FX&&FX.hide[place])return [];
+  const src=!FX?STATIC_HOT[place].map((x,i)=>({a:x[0],b:x[1],amt:x[2]==null?sampleAmt(x[0]):x[2],sort:i})):FX.rows.filter(r=>r[place]).slice().sort((a,b)=>a.sort-b.sort);
+  const out=[];
+  for(const r of src){
+    if(out.length>=cap)break;
+    const st=pairState(r.a,r.b);
+    if(!FX&&st==='gap')continue;
+    if(FX&&st==='gap')continue;
+    const amt=r.amt===''||r.amt==null?sampleAmt(r.a):+r.amt;
+    out.push({a:r.a,b:r.b,amt,st,sort:r.sort});
+  }
+  return out;
+}
+function wHotCards(){
+  const rows=hotView('hot');if(!rows.length)return '';
+  return `<section class="w-sec tint"><div class="w-wrap"><h2 class="w-h2 c">${tr('热门货币兑换组合','Popular currency pairs')}</h2><p class="w-sub c">${tr('点击组合，在计算器中查看','Tap a pair to open it in the calculator')}</p>
+    <div class="w-g4">${rows.map(r=>`<button class="w-combo" data-w-pair="${r.a}:${r.b}:${r.amt}" title="${tr('在计算器里打开','Open in calculator')}"><span class="pr"><span class="w-cf">${flag(r.a,24)}<b>${r.a}</b></span>→<span class="w-cf">${flag(r.b,24)}<b>${r.b}</b></span></span><span class="vv"><span>${r.amt.toLocaleString('en-US')}<small>${r.a}</small></span><span style="text-align:right">${r.st==='down'?`<b class="w-qrate">${tr('暂无报价','Rate unavailable')}</b>`:`${fmtRate(r.amt*rateOf(r.a,r.b),r.b)}<small>${r.b}</small>`}</span></span></button>`).join('')}</div></div></section>`;
+}
+function wSvcRates(){
+  const rows=hotView('svc');if(!rows.length)return '';
+  return `<div class="w-rlist">${rows.map(r=>`<div><span class="rp">${flag(r.a,20)}${flag(r.b,20)}1 ${r.a}</span><b class="mono w-qrate">${r.st==='down'?tr('暂无报价','Rate unavailable'):fmtRate(rateOf(r.a,r.b),r.b)+' '+r.b}</b></div>`).join('')}</div>`;
+}
 function wRates(){
   return `<section class="w-phero">${wRings('ph')}<div class="w-wrap"><div class="w-box w-split" style="gap:40px">
     <div><h1 class="w-h2" style="font-size:40px">${tr('实时汇率，即时换算','Live rates, instant conversion')}</h1><p class="w-sub" style="font-size:16px">${tr('汇率实时更新，下单前即可确认到账金额。','Rates update live. Confirm the amount you receive before you order.')}</p>
@@ -2650,8 +2692,7 @@ function wRates(){
   <section class="w-sec" id="w-rates" style="padding-top:24px"><div class="w-wrap"><h2 class="w-h2">${tr('今日汇率','Today’s rates')} <span class="w-cd"><span id="w-cd">15</span>s ⟳</span></h2>
     <div class="w-tblw"><table class="w-tbl"><thead><tr><th>${tr('换出币种 → 换入币种','From → To')}</th>${RCOLS.map(c=>`<th><span class="thf">${flag(c[4],18)}</span>${tr(c[0],c[1])}<small>${tr(c[2],c[3])}</small></th>`).join('')}</tr></thead>
     <tbody></tbody></table></div><div class="w-rpager"></div><div class="w-rchart" id="w-rchart" hidden></div></div></section>
-  <section class="w-sec tint"><div class="w-wrap"><h2 class="w-h2 c">${tr('热门货币兑换组合','Popular currency pairs')}</h2><p class="w-sub c">${tr('点击组合，在计算器中查看','Tap a pair to open it in the calculator')}</p>
-    <div class="w-g4">${COMBO.map(x=>`<button class="w-combo" data-w-pair="${x[0]}:${x[2]}:${x[4]}" title="${tr('在计算器里打开','Open in calculator')}"><span class="pr"><span class="w-cf">${flag(x[0],24)}<b>${x[0]}</b></span>→<span class="w-cf">${flag(x[2],24)}<b>${x[2]}</b></span></span><span class="vv"><span>${x[4]}<small>${x[0]}</small></span><span style="text-align:right">${fmtRate(+x[4]*rateOf(x[0],x[2]),x[2])}<small>${x[2]}</small></span></span></button>`).join('')}</div></div></section>
+  ${wHotCards()}
   <section class="w-sec"><div class="w-wrap"><h2 class="w-h2 c">${tr('更多币种汇率','More currency pairs')}</h2><p class="w-sub c">${tr('选择币种组合，查看汇率与换算表','Pick a pair to see its rate and conversion table')}</p>${wPairLinks('')}</div></section>
   <section class="w-sec" id="w-how"><div class="w-wrap"><h2 class="w-h2 c">${tr('如何换算','How to convert')}</h2><div class="w-g3">
     ${[['01','输入金额','Enter an amount','在输入框中输入要换算的金额。','Type the amount to convert.'],['02','选择币种','Choose currencies','选好换出和换入的币种，比如 PHP 换 USDT。','Pick the currencies, for example PHP to USDT.'],['03','查看结果','See the result','计算器按实时汇率显示可兑换的 USDT 数额。','The calculator shows how much USDT you get at the live rate.']].map((s,i)=>`<div class="w-step"><em>${s[0]}</em><span class="mini" aria-hidden="true">${[
@@ -2772,7 +2813,7 @@ function wService(){
       <div class="w-x" id="w-reg" style="padding:18px"><b>${tr('服务地区','Locations')}</b><div class="w-chips" style="margin-top:10px">${REG.map(([z,e])=>`<span>${flag(e,18)}${tr(z,e)}</span>`).join('')}</div></div></div>
       <p class="w-note">${tr('换汇 0 手续费 · 进度可查 · 7×24 在线客服','Zero exchange fees · Trackable orders · 24/7 support')}</p></div>
     <div class="w-box"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><div><small style="color:var(--w-ink3)">${tr('更新时间','Updated')} <span class="mono">${RATE_AT()}</span></small><b style="display:block;font-size:18px">${tr('常用汇率','Popular rates')}</b></div><button class="w-btn blue sm" data-w-dl>${tr('下载 App','Get the app')}</button></div>
-      <div class="w-rlist">${[['USDT','PHP'],['USDT','VND'],['USDT','THB'],['USDT','SGD'],['SGD','VND'],['USD','PHP']].map(([f,t])=>{const A=CURW.find(x=>x.c===f),Bc=CURW.find(x=>x.c===t),v=Bc.r/A.r;return `<div><span class="rp">${flag(f,20)}${flag(t,20)}1 ${f}</span><b class="mono">${v>=100?Math.round(v).toLocaleString('en-US'):v.toFixed(v>=1?2:4)} ${t}</b></div>`}).join('')}</div>
+      ${wSvcRates()}
       <div class="w-g3" style="margin-top:18px;gap:10px">${[['到账','Arrival','换汇秒级到账','Settled in seconds'],['币种','Currencies','40 余种货币','40+ currencies'],['客服','Support','7×24 在线 · 中 / 英 / 越','24/7 · ZH / EN / VI']].map(x=>`<div style="background:var(--w-tint);border-radius:12px;padding:12px"><small style="color:var(--w-ink3)">${tr(x[0],x[1])}</small><b style="display:block;font-size:14px">${tr(x[2],x[3])}</b></div>`).join('')}</div></div></div></section>
   <section class="w-sec"><div class="w-wrap"><h2 class="w-h2 c">${tr('我们的服务','What you can do')}</h2><div class="w-g4">
     ${[['多币种充值提现','Top up & withdraw','支持 40+ 种货币','40+ currencies','M12 4v16M5 11l7-7 7 7'],['国际汇款','Cross-border transfer','覆盖多国家与地区的海外汇款','Transfers across countries and regions','M4 12h12M12 6l6 6-6 6M20 5v14'],['多币种兑换','Currency exchange','换汇 0 手续费，秒级到账','Zero exchange fees, settled in seconds','M7 7h10l-3-3M17 17H7l3 3'],['娱乐模式','Entertainment mode','支持 MK、德信充值与提现、红包','MK and Dexin top-ups and withdrawals, plus red packets','M5 8h14v10H5zM9 8V5h6v3M9 13h.01M15 13h.01'],['生活充值','Bill payments','话费充值，即时到账','Instant phone top-ups','M8 3h8v18H8zM11 18h2'],['安全保障','Security','多重身份验证','Multi-factor verification','M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z'],['账户管理','Account','多币种资产统一管理','All your currencies in one account','M3 7h18v12H3zM3 11h18M16 15h2'],['7×24 在线客服','24/7 support','中文 / 英文 / 越南语','Chinese, English, Vietnamese','M4 14v-2a8 8 0 0 1 16 0v2M3 14h4v6H3zM17 14h4v6h-4z']].map(x=>`<div class="w-svc"><i>${svg(x[4],24)}</i><b>${tr(x[0],x[1])}</b><small>${tr(x[2],x[3])}</small></div>`).join('')}</div></div></section>
@@ -3048,6 +3089,78 @@ function renderSite(parts,keep){
     if(t.hasAttribute('data-w-back')){if(PATHMODE)location.href=BASE+'#/contents';else location.hash='#/contents'}};
 }
 setInterval(()=>{const el=document.getElementById('w-cd');if(!el)return;let v=+el.textContent-1;if(v<=0)v=15;el.textContent=v},1000);
+
+/* ---------- 汇率展示 ---------- */
+let FXDRAFT=null;
+function fxSeed(){return {hide:{q:false,hot:false,svc:false},rows:[
+  {a:'PHP',b:'USDT',sort:10,amt:'',q:true,hot:true,svc:false},
+  {a:'USDT',b:'PHP',sort:15,amt:'',q:false,hot:false,svc:true},
+  {a:'USDT',b:'VND',sort:20,amt:'',q:true,hot:true,svc:true},
+  {a:'USDT',b:'THB',sort:22,amt:'',q:false,hot:true,svc:true},
+  {a:'USDT',b:'SGD',sort:25,amt:'',q:false,hot:false,svc:true},
+  {a:'SGD',b:'VND',sort:30,amt:'',q:true,hot:true,svc:true},
+  {a:'USDT',b:'USD',sort:40,amt:'',q:false,hot:true,svc:false},
+  {a:'USD',b:'PHP',sort:50,amt:'',q:false,hot:true,svc:true},
+  {a:'THB',b:'SGD',sort:70,amt:'',q:false,hot:true,svc:false},
+  {a:'PHP',b:'TWD',sort:80,amt:'',q:false,hot:true,svc:false}
+]}}
+function fxErrors(rows,hide){
+  const errs=[],seen={};
+  rows.forEach(r=>{const k=r.a+'→'+r.b,id=r.a+'-'+r.b;
+    if(!r.a||!r.b||r.a===r.b)errs.push(k+' 币种无效');
+    else if(seen[id])errs.push(k+' 重复');else seen[id]=1;
+    if(EXCLUDE.includes(r.a)||EXCLUDE.includes(r.b))errs.push(k+' 在排除名单');
+    else if(!SEO_PAIRS.some(p=>p[0]===r.a&&p[1]===r.b))errs.push(k+' 不在收录名单');
+    else if(pairState(r.a,r.b)!=='ok')errs.push(k+' 当前没有报价，不能保存');
+  });
+  const n=p=>rows.filter(r=>r[p]).length;
+  if(!hide.q&&n('q')!==3)errs.push('快捷组合必须正好 3 个');
+  if(n('q')>3)errs.push('快捷组合不能超过 3 个');
+  if(!hide.hot&&(n('hot')<1||n('hot')>8))errs.push('热门卡需要 1 到 8 个');
+  if(n('hot')>8)errs.push('热门卡不能超过 8 个');
+  if(!hide.svc&&(n('svc')<1||n('svc')>6))errs.push('常用汇率需要 1 到 6 个');
+  if(n('svc')>6)errs.push('常用汇率不能超过 6 个');
+  return errs;
+}
+function pageFx(){
+  if(!FXDRAFT)FXDRAFT=FX?JSON.parse(JSON.stringify(FX)):fxSeed();
+  const d=FXDRAFT,ok=can('edit')||can('publish'),errs=fxErrors(d.rows,d.hide);
+  const dis=ok?'':'disabled';
+  crumb('汇率展示');
+  $('#page').innerHTML=`<div class="ph"><h1>汇率展示</h1><span class="sp"></span><button class="btn pri" id="fxSave" ${ok&&!errs.length?'':'disabled'}>保存并生效</button></div>
+  <div class="card" style="margin-bottom:16px"><div class="card-bd"><p class="hint" style="margin:0 0 8px">前台在保存前使用静态名单。快捷组合是 USDT→VND 在 SGD→VND 之前，热门卡相反。一个排序不能同时还原这两份顺序，保存后以本表排序为准。</p>
+  <p class="hint" style="margin:0">THB→SGD、PHP→TWD 不在收录名单。本页不能新增收录网址。要继续推这两对，需产品先决定加入收录；若不再推，从本表移除后才能保存。收录名单只增不减，不在这里改。</p>
+  ${errs.length?`<div style="margin-top:12px">${errs.map(e=>`<div class="hint" style="color:var(--bad)">${esc(e)}</div>`).join('')}</div>`:''}
+  <div style="display:flex;gap:18px;margin-top:14px;flex-wrap:wrap">
+    ${[['q','隐藏快捷组合'],['hot','隐藏热门卡'],['svc','隐藏常用汇率']].map(([k,lab])=>`<label class="hint"><input type="checkbox" data-hide="${k}" ${d.hide[k]?'checked':''} ${dis}> ${lab}</label>`).join('')}
+  </div></div></div>
+  <div class="card"><div class="tbl-wrap"><table class="tbl" style="min-width:980px"><thead><tr><th>排序</th><th>币种对</th><th>快捷</th><th>热门卡</th><th>常用汇率</th><th>示例金额</th><th>当前汇率</th><th></th></tr></thead><tbody>
+  ${d.rows.slice().sort((a,b)=>a.sort-b.sort).map(r=>{const i=d.rows.indexOf(r);const st=!SEO_PAIRS.some(p=>p[0]===r.a&&p[1]===r.b)?'不在收录名单':quoteBit(r.a,r.b);
+    return `<tr><td><input class="inp" style="width:72px" data-i="${i}" data-f="sort" value="${esc(String(r.sort))}" ${dis}></td>
+    <td><select class="sel" data-i="${i}" data-f="pair" ${dis}>${SEO_PAIRS.map(([a,b])=>`<option value="${a}-${b}" ${r.a===a&&r.b===b?'selected':''}>${a} → ${b}</option>`).join('')}${SEO_PAIRS.some(p=>p[0]===r.a&&p[1]===r.b)?'':`<option value="${r.a}-${r.b}" selected>${r.a} → ${r.b}</option>`}</select></td>
+    ${['q','hot','svc'].map(k=>`<td><input type="checkbox" data-i="${i}" data-f="${k}" ${r[k]?'checked':''} ${dis}></td>`).join('')}
+    <td><input class="inp" style="width:110px" data-i="${i}" data-f="amt" value="${esc(r.amt===''||r.amt==null?'':String(r.amt))}" placeholder="默认 ${sampleAmt(r.a).toLocaleString('en-US')}" ${dis}></td>
+    <td class="mono">${esc(st)}</td>
+    <td>${ok?`<button class="lnk bad" data-act="rm" data-i="${i}">移除</button>`:''}</td></tr>`}).join('')}
+  </tbody></table></div>
+  <div class="card-bd"><p class="hint">服务页常用汇率固定按 1 单位展示，不使用示例金额。示例金额留空时，用币种默认值：PHP、THB、JPY 为 10,000，VND 为 1,000,000，TWD 为 1,000，其余为 100。</p>
+  ${ok?`<button class="btn" data-act="add">添加收录内的币种对</button>`:''}</div></div>
+  <div class="card" style="margin-top:16px"><div class="card-hd"><h3>操作记录</h3></div><div class="card-bd">${FXLOG.length?FXLOG.map(l=>`<div class="hint"><span class="mono">${fmt(l.at)}</span> ${esc(l.who)} · ${esc(l.text)}</div>`).join(''):'<div class="empty">还没有保存记录。前台仍使用静态名单。</div>'}</div></div>`;
+  const P=$('#page');
+  const sync=()=>{P.querySelectorAll('[data-i]').forEach(el=>{const r=d.rows[+el.dataset.i];if(!r)return;const f=el.dataset.f;
+    if(f==='sort')r.sort=+el.value||0;
+    else if(f==='amt')r.amt=el.value.trim();
+    else if(f==='pair'){const [a,b]=el.value.split('-');r.a=a;r.b=b}
+    else r[f]=el.checked});
+    P.querySelectorAll('[data-hide]').forEach(el=>{d.hide[el.dataset.hide]=el.checked})};
+  P.onchange=()=>{sync();pageFx()};
+  P.onclick=e=>{const t=e.target.closest('[data-act],#fxSave');if(!t||t.disabled)return;
+    if(t.id==='fxSave'){sync();const er=fxErrors(d.rows,d.hide);if(er.length)return toast(er[0],1);
+      FX=JSON.parse(JSON.stringify(d));FXLOG.unshift({at:now(),who:me().name,text:'更新热门换汇对，前台已按总名单生效'});toast('已生效');pageFx();return}
+    if(t.dataset.act==='rm'){d.rows.splice(+t.dataset.i,1);pageFx()}
+    if(t.dataset.act==='add'){const left=SEO_PAIRS.find(([a,b])=>!d.rows.some(r=>r.a===a&&r.b===b));if(!left)return toast('收录名单里的币种对都已在表中',1);d.rows.push({a:left[0],b:left[1],sort:(d.rows.reduce((m,r)=>Math.max(m,r.sort),0)||0)+10,amt:'',q:false,hot:false,svc:false});pageFx()}
+  };
+}
 
 /* ---------- 展示位 ---------- */
 function pageSlots(){

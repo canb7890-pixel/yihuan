@@ -4,7 +4,7 @@ SEO 标签（title / description 唯一、canonical、hreflang、robots、JSON-L
 import sys,asyncio,json,re,threading,http.server,functools
 import os
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
-from routes import routes,NOINDEX
+from routes import routes,NOINDEX,PAIRS
 from playwright.async_api import async_playwright
 SRC=os.path.abspath(sys.argv[1]); PORT=8799; U=f'http://127.0.0.1:{PORT}/yihuan-proto/'
 class H(http.server.BaseHTTPRequestHandler):
@@ -105,7 +105,7 @@ async def main():
         if not (await pg.evaluate('location.pathname')).endswith('/zh/service'):fail('旧 # 链接未跳转到路径')
         await pg.goto(U+'zh/rates');await pg.wait_for_timeout(300);await pg.click('[data-w-back]');await pg.wait_for_timeout(400)
         if not await pg.evaluate("!document.querySelector('.app').hidden"):fail('返回运营后台失败')
-        for a in ['#/contents','#/slots','#/cats','#/apps','#/settings']:
+        for a in ['#/contents','#/slots','#/cats','#/apps','#/settings','#/fx']:
             await pg.goto(U+a);await pg.wait_for_timeout(300)
             if not await pg.evaluate("!document.querySelector('.app').hidden && document.querySelector('.app').innerText.length>60"):fail(f'后台 {a} 未正常渲染')
         # 链接改为 <a> 后：点击不整页刷新、手机抽屉菜单、文章卡片
@@ -159,6 +159,31 @@ async def main():
         for c,cur in [('tokyo','JPY'),('hong-kong','HKD'),('kuala-lumpur','MYR')]:
             await pg.goto(U+'zh/city/'+c);await pg.wait_for_timeout(250);t=await txt()
             if f'USDT → {cur}' not in t or '请在 App 内查询' in t:fail(f'城市页 {c} 未显示 {cur} 汇率')
+        for fa,fb in PAIRS:
+            slug=f'{fa}-{fb}'.lower()
+            await pg.goto(U+'zh/rates/'+slug);await pg.wait_for_timeout(180)
+            if not (await pg.evaluate('location.pathname')).endswith('/zh/rates/'+slug):fail(f'收录页打不开 {slug}')
+        await pg.goto(U+'zh/rates/php-twd');await pg.wait_for_timeout(250)
+        if not (await pg.evaluate('location.pathname')).endswith('/zh/'):fail('未收录的 php-twd 没有回到首页')
+        for c,cur in [('hanoi','VND'),('ho-chi-minh-city','VND'),('manila','PHP'),('kuala-lumpur','MYR'),('singapore','SGD'),('hong-kong','HKD'),('tokyo','JPY')]:
+            await pg.goto(U+'zh/city/'+c);await pg.wait_for_timeout(180)
+            links=await pg.evaluate("[...document.querySelectorAll('.w-plinks span')].map(e=>e.textContent)")
+            if not any(cur in x for x in links):fail(f'城市页 {c} 没有包含 {cur} 的相关组合')
+        await pg.goto(U+'zh/');await pg.wait_for_timeout(200)
+        await pg.evaluate("RATE_FAIL=true;renderSite(['home'])");await pg.wait_for_timeout(150)
+        if await pg.evaluate('''()=>{const t=[...document.querySelectorAll('.w-board .rt .w-qrate')].map(e=>e.textContent);return !t.length||t.some(x=>/\\d/.test(x))||t.some(x=>!x.includes('暂无报价'))}'''):fail('接口失败时首页汇率条仍出现数字')
+        await pg.evaluate("renderSite(['service'])");await pg.wait_for_timeout(150)
+        if await pg.evaluate('''()=>{const t=[...document.querySelectorAll('.w-rlist .w-qrate')].map(e=>e.textContent);return !t.length||t.some(x=>/\\d/.test(x))||t.some(x=>!x.includes('暂无报价'))}'''):fail('接口失败时服务页常用汇率仍出现数字')
+        await pg.evaluate("RATE_FAIL=false");await pg.goto(U+'zh/rates/usdt-jpy');await pg.wait_for_timeout(200)
+        await pg.evaluate("QUOTE_GAP=new Set(['usdt-jpy']);renderSite(['rates','usdt-jpy'])");await pg.wait_for_timeout(150)
+        if not (await pg.evaluate('location.pathname')).endswith('/zh/rates/usdt-jpy'):fail('暂停报价不该离开收录页')
+        big=await pg.evaluate("(document.querySelector('.w-pbig b')||{}).textContent||''")
+        if '暂停报价' not in big or re.search(r'\\d', big):fail(f'无报价收录页主数字不对：{big}')
+        await pg.evaluate("QUOTE_GAP=new Set();renderSite(['home'])")
+        await pg.goto(U+'#/fx');await pg.wait_for_timeout(300)
+        fx=await pg.evaluate("document.querySelector('.app').innerText")
+        if '不在收录名单' not in fx or 'THB' not in fx:fail('汇率展示未标出未收录的热门对')
+        if not await pg.evaluate("document.querySelector('#fxSave').disabled"):fail('含未收录币种对时仍可保存')
         await pg.goto(U+'zh/guide/transfer');await pg.wait_for_timeout(250)
         if not await pg.evaluate("!!document.querySelector('a[data-w-go=\"detail/TU20261011\"]')"):fail('新手汇款指南第 5 步未链到「如何汇款」')
         # 领导意见（2026-12-08）
