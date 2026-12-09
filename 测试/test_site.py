@@ -197,6 +197,9 @@ async def main():
         for must in ['换汇免手续费，确认即到账','无需审核，秒级到账','一站式服务','多重验证，守护账户与资金','登录保护','支付保护','验证码防盗刷','易夺宝','红包','40 余种货币通兑·特有黄金交付·极速到账']:
             if must not in t:fail(f'首页缺少「{must}」')
         if '上百种' in t:fail('首页仍有「上百种」')
+        if '合作商家' in t or '彩云之南' in t:fail('首页不该放合作商家')
+        await pg.goto(U+'zh/apply');await pg.wait_for_timeout(250)
+        if not await pg.evaluate('''()=>{const hs=[...document.querySelectorAll('#site h2')].map(h=>h.textContent.trim());const a=hs.indexOf('合作流程'),b=hs.indexOf('合作商家'),c=hs.indexOf('提交合作申请');return a>=0&&b>a&&c>b&&document.querySelectorAll('.w-merch a').length===0&&document.querySelectorAll('.w-mtile').length===4}'''):fail('商务合作页合作商家不在合作流程和申请表之间')
         await pg.goto(U+'en/');await pg.wait_for_timeout(250);t=await txt()
         if '40+ currencies · Gold delivery · Fast settlement' not in t:fail('英文下载区未改为 40+')
         if 'Dexin' in t:fail('英文仍写 Dexin，应改为 DX')
