@@ -41,8 +41,10 @@ async def main():
         await pg.goto(U+'zh/');await pg.wait_for_timeout(500)
         details=await pg.evaluate("S.contents.filter(c=>c.status==='published').map(c=>'detail/'+c.id)")
         allr=routes()+details
-        seen={'zh':{},'en':{}};soon_total=0;linkset=set()
-        for L in ['zh','en']:
+        LANGS=['zh','en','vi','ko','km','th']
+        HTML_LANG={'zh':'zh-CN','en':'en','vi':'vi','ko':'ko','km':'km','th':'th'}
+        seen={L:{} for L in LANGS};soon_total=0;linkset=set()
+        for L in LANGS:
             for r in allr:
                 errs.clear()
                 await pg.goto(U+L+'/'+r);await pg.wait_for_timeout(250)
@@ -58,7 +60,9 @@ async def main():
                 exp=U+L+'/'+r
                 if d['canon']!=exp:fail(f'{tag} canonical 错: {d["canon"]}')
                 alts=dict(x.split('|') for x in d['alt'])
-                if alts.get('zh-CN')!=U+'zh/'+r or alts.get('en')!=U+'en/'+r or 'x-default' not in alts:fail(f'{tag} hreflang 错: {alts}')
+                want_alt={HTML_LANG[x]:U+x+'/'+r for x in LANGS}
+                want_alt['x-default']=U+'zh/'+r
+                if any(alts.get(hk)!=hv for hk,hv in want_alt.items()):fail(f'{tag} hreflang 错: {alts}')
                 want='noindex,follow' if r in NOINDEX else 'index,follow'
                 if d['robots']!=want:fail(f'{tag} robots={d["robots"]} 期望 {want}')
                 if d['bad'] or 'Organization' not in d['ld']:fail(f'{tag} JSON-LD 异常 {d["ld"]} bad={d["bad"]}')
@@ -66,15 +70,15 @@ async def main():
                 if r.startswith('detail/') and 'Article' not in d['ld']:fail(f'{tag} 缺 Article')
                 if r=='list/faq' and 'FAQPage' not in d['ld']:fail(f'{tag} 缺 FAQPage')
                 if d['h1']!=1:fail(f'{tag} h1 数量 {d["h1"]}')
-                if d['lang']!=('zh-CN' if L=='zh' else 'en'):fail(f'{tag} html lang={d["lang"]}')
+                if d['lang']!=HTML_LANG[L]:fail(f'{tag} html lang={d["lang"]}')
                 soon_total+=d['soon']
                 for h in d['links']:
                     if h.startswith('/yihuan-proto/'):
-                        k=h[len('/yihuan-proto/'):];k=re.sub(r'^(zh|en)/?','',k)
+                        k=h[len('/yihuan-proto/'):];k=re.sub(r'^(zh|en|vi|ko|km|th)/?','',k)
                         if not known(k):fail(f'{tag} 链接指向未知页面 {h}')
                 for g in d['gos']:
                     if not known(g):fail(f'{tag} data-w-go 指向未知页面 {g}')
-        print(f'服务器模式：检查 {len(allr)*2} 个页面')
+        print(f'服务器模式：检查 {len(allr)*len(LANGS)} 个页面')
         if soon_total:WARN.append(f'仍有 {soon_total} 处「页面待设计」占位链接（各页累计，含页脚）')
         # ---------- 核心功能 ----------
         errs.clear()
@@ -91,6 +95,8 @@ async def main():
         if not await pg.evaluate("!!document.querySelector('.w-dock [data-w-proto]') && !!document.querySelector('.w-dock [data-w-kf]') && !!document.querySelector('.w-dock a.dl[data-w-go=\"download\"]')"):fail('右侧悬浮按钮缺失')
         await pg.select_option('#wlang','en');await pg.wait_for_timeout(300)
         if not (await pg.evaluate('location.pathname')).endswith('/en/city/manila'):fail('语言切换后路径不对')
+        opts=await pg.evaluate("[...document.querySelectorAll('#wlang option')].map(o=>o.value).join(',')")
+        if opts!='zh,en,vi,ko,km,th':fail(f'语言选项不对 {opts}')
         await pg.go_back();await pg.wait_for_timeout(300)
         if not (await pg.evaluate('location.pathname')).endswith('/zh/'):fail(f"后退路径不对 {await pg.evaluate('location.pathname')}")
         await pg.click('[data-w-dl] >> nth=0');await pg.wait_for_timeout(300)
@@ -193,6 +199,18 @@ async def main():
         if '上百种' in t:fail('首页仍有「上百种」')
         await pg.goto(U+'en/');await pg.wait_for_timeout(250);t=await txt()
         if '40+ currencies · Gold delivery · Fast settlement' not in t:fail('英文下载区未改为 40+')
+        if 'Dexin' in t:fail('英文仍写 Dexin，应改为 DX')
+        await pg.goto(U+'vi/');await pg.wait_for_timeout(250);t=await txt()
+        if 'Tỷ giá trực tiếp' not in t or '实时汇率' in t:fail('越南语首页未切换')
+        if 'PHP' not in t:fail('越南语首页币种缩写丢失')
+        await pg.goto(U+'ko/');await pg.wait_for_timeout(200)
+        if '실시간 환율' not in await txt():fail('韩语首页未切换')
+        await pg.goto(U+'km/');await pg.wait_for_timeout(200)
+        if 'អត្រាប្តូរប្រាក់' not in await txt():fail('高棉语首页未切换')
+        await pg.goto(U+'th/');await pg.wait_for_timeout(200)
+        if 'อัตราแลกเปลี่ยน' not in await txt():fail('泰语首页未切换')
+        await pg.goto(U+'vi/rates');await pg.wait_for_timeout(200)
+        if 'USDT' not in await txt() or 'PHP' not in await txt():fail('越南语汇率页缩写丢失')
         if 'Hundreds of currencies' in t:fail('英文下载区仍有 Hundreds of currencies')
         for gone in ['免收换汇手续费','换汇无需审核','一站式资金服务','用户评价','账户安全，订单可查']:
             if gone in t:fail(f'首页仍有「{gone}」')
@@ -229,7 +247,7 @@ async def main():
             await pg.goto('file://'+SRC+'#/site/home');await pg.wait_for_timeout(400)
             badf=await pg.evaluate("[...document.querySelectorAll('#site a[href]')].map(a=>a.getAttribute('href')).filter(h=>!h.startsWith('#')&&!/^(https?:|mailto:|tel:)/.test(h))")
             if badf:fail(f'本地文件模式仍有非 # 站内链接 {badf[:3]}')
-            for L in ['zh','en']:
+            for L in ['zh','en','vi','ko','km','th']:
                 await pg.evaluate(f"SL='{L}'")
                 for r in allr:
                     errs.clear()
