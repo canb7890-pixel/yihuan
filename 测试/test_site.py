@@ -137,6 +137,7 @@ async def main():
             if gone in rt:fail(f'汇率页仍有原型说明「{gone}」')
         if '越南盾' not in rt:fail('全量汇率第一页缺少新增币种')
         if await pg.evaluate("document.querySelector('#w-rchart').hidden"):fail('打开汇率页时走势图未默认展开')
+        if not await pg.evaluate('''()=>{const t=document.querySelector('#w-rates .w-tblw').getBoundingClientRect(),p=document.querySelector('#w-rates .w-rpager').getBoundingClientRect(),c=document.querySelector('#w-rchart').getBoundingClientRect();return t.bottom<=p.top+1 && p.bottom<=c.top+1 && p.top-t.bottom<48}'''):fail('汇率分页器不在表格和走势图之间')
         if '菲律宾比索 → 泰铢' not in await txt():fail('默认走势不是第一格')
         on=await pg.evaluate("document.querySelector('#w-rates button.cell.on').textContent")
         if on!='÷1.884':fail(f'默认选中格子不是 ÷1.884：{on}')
