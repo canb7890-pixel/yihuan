@@ -1,0 +1,199 @@
+"""易换官网回归测试。用法：python3 -I test_site.py <index.html>
+覆盖：本地文件模式（# 网址）与服务器模式（真实路径）两种打开方式；每页渲染、报错、横向滚动、h1；
+SEO 标签（title / description 唯一、canonical、hreflang、robots、JSON-LD）；站内链接可达；核心功能；运营后台。"""
+import sys,asyncio,json,re,threading,http.server,functools
+import os
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+from routes import routes,NOINDEX
+from playwright.async_api import async_playwright
+SRC=os.path.abspath(sys.argv[1]); PORT=8799; U=f'http://127.0.0.1:{PORT}/yihuan-proto/'
+class H(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        if self.path.startswith('/frame.html'):
+            self.send_response(200);self.send_header('Content-Type','text/html; charset=utf-8');self.end_headers()
+            self.wfile.write(b'<!doctype html><iframe id="f" src="/yihuan-proto/#/site/home" style="width:1280px;height:900px;border:0"></iframe>');return
+        if self.path.startswith('/yihuan-proto/'):
+            self.send_response(200);self.send_header('Content-Type','text/html; charset=utf-8');self.end_headers();self.wfile.write(open(SRC,'rb').read())
+        else: self.send_response(404);self.end_headers()
+    def log_message(self,*a):pass
+srv=http.server.ThreadingHTTPServer(('127.0.0.1',PORT),H);threading.Thread(target=srv.serve_forever,daemon=True).start()
+FAIL=[];WARN=[]
+def fail(m):FAIL.append(m)
+SEO_JS="""(()=>{const q=s=>document.querySelector(s);let ld=[],bad=0;document.querySelectorAll('script[type="application/ld+json"]').forEach(e=>{try{ld.push(JSON.parse(e.textContent)['@type'])}catch(x){bad++}});
+return {title:document.title,desc:(q('meta[name=description]')||{}).content||'',robots:(q('meta[name=robots]')||{}).content||'',canon:(q('link[rel=canonical]')||{}).href||'',
+alt:[...document.querySelectorAll('link[rel=alternate][hreflang]')].map(e=>e.hreflang+'|'+e.href),ld,bad,h1:document.querySelectorAll('#site h1').length,
+lang:document.documentElement.lang,soon:document.querySelectorAll('#site [data-w-soon]').length,
+links:[...document.querySelectorAll('#site a[href]')].map(a=>a.getAttribute('href')),gos:[...document.querySelectorAll('#site [data-w-go]')].map(a=>a.dataset.wGo)}})()"""
+KNOWN=None
+def known(key):
+    key=key.strip('/')
+    if key in ('','home'):return True
+    if key in KNOWN:return True
+    return bool(re.fullmatch(r'(detail/[A-Z]{2}\d+|list/(tutorial|faq|news|risk)(/c\d+)?)',key))
+async def main():
+    global KNOWN
+    KNOWN=set(routes())
+    async with async_playwright() as p:
+        b=await p.chromium.launch()
+        # ---------- 服务器模式：每页 SEO ----------
+        pg=await b.new_page(viewport={'width':1440,'height':900});errs=[]
+        pg.on('pageerror',lambda e:errs.append(str(e)));pg.on('console',lambda m:errs.append(m.text) if m.type=='error' and 'favicon' not in m.text else None)
+        await pg.goto(U+'zh/');await pg.wait_for_timeout(500)
+        details=await pg.evaluate("S.contents.filter(c=>c.status==='published').map(c=>'detail/'+c.id)")
+        allr=routes()+details
+        seen={'zh':{},'en':{}};soon_total=0;linkset=set()
+        for L in ['zh','en']:
+            for r in allr:
+                errs.clear()
+                await pg.goto(U+L+'/'+r);await pg.wait_for_timeout(250)
+                d=await pg.evaluate(SEO_JS)
+                tag=f'[{L}/{r or "home"}]'
+                if errs:fail(f'{tag} 脚本报错: {errs[:2]}')
+                if not d['title'] or d['title'] in seen[L]:fail(f'{tag} title 为空或与 {seen[L].get(d["title"])} 重复: {d["title"]}')
+                seen[L].setdefault(d['title'],r)
+                dk='D:'+d['desc']
+                if dk in seen[L]:fail(f'{tag} description 与 {seen[L][dk]} 重复')
+                seen[L].setdefault(dk,r)
+                if len(d['desc'])<20:fail(f'{tag} description 过短')
+                exp=U+L+'/'+r
+                if d['canon']!=exp:fail(f'{tag} canonical 错: {d["canon"]}')
+                alts=dict(x.split('|') for x in d['alt'])
+                if alts.get('zh-CN')!=U+'zh/'+r or alts.get('en')!=U+'en/'+r or 'x-default' not in alts:fail(f'{tag} hreflang 错: {alts}')
+                want='noindex,follow' if r in NOINDEX else 'index,follow'
+                if d['robots']!=want:fail(f'{tag} robots={d["robots"]} 期望 {want}')
+                if d['bad'] or 'Organization' not in d['ld']:fail(f'{tag} JSON-LD 异常 {d["ld"]} bad={d["bad"]}')
+                if r and 'BreadcrumbList' not in d['ld']:fail(f'{tag} 缺 BreadcrumbList')
+                if r.startswith('detail/') and 'Article' not in d['ld']:fail(f'{tag} 缺 Article')
+                if r=='list/faq' and 'FAQPage' not in d['ld']:fail(f'{tag} 缺 FAQPage')
+                if d['h1']!=1:fail(f'{tag} h1 数量 {d["h1"]}')
+                if d['lang']!=('zh-CN' if L=='zh' else 'en'):fail(f'{tag} html lang={d["lang"]}')
+                soon_total+=d['soon']
+                for h in d['links']:
+                    if h.startswith('/yihuan-proto/'):
+                        k=h[len('/yihuan-proto/'):];k=re.sub(r'^(zh|en)/?','',k)
+                        if not known(k):fail(f'{tag} 链接指向未知页面 {h}')
+                for g in d['gos']:
+                    if not known(g):fail(f'{tag} data-w-go 指向未知页面 {g}')
+        print(f'服务器模式：检查 {len(allr)*2} 个页面')
+        if soon_total:WARN.append(f'仍有 {soon_total} 处「页面待设计」占位链接（各页累计，含页脚）')
+        # ---------- 核心功能 ----------
+        errs.clear()
+        await pg.goto(U+'zh/rates');await pg.wait_for_timeout(400)
+        await pg.select_option('#wf','USDT');await pg.select_option('#wt','PHP');await pg.fill('#wa','100');await pg.dispatch_event('#wa','input');await pg.wait_for_timeout(150)
+        o=await pg.text_content('#wo')
+        if o.strip()!='6,375.00' and o.strip()!='6,375':fail(f'计算器 100 USDT→PHP 结果 {o}')
+        await pg.goto(U+'zh/');await pg.wait_for_timeout(400)
+        await pg.click('.w-qpairs button >> nth=1');await pg.wait_for_timeout(300)
+        v=await pg.evaluate("[wf.value,wt.value]")
+        if v!=['USDT','VND']:fail(f'首页快捷组合未填入计算器: {v}')
+        await pg.click('.w-ft a[data-w-go="city/manila"]');await pg.wait_for_timeout(300)
+        await pg.select_option('#wlang','en');await pg.wait_for_timeout(300)
+        if not (await pg.evaluate('location.pathname')).endswith('/en/city/manila'):fail('语言切换后路径不对')
+        await pg.go_back();await pg.wait_for_timeout(300)
+        if not (await pg.evaluate('location.pathname')).endswith('/zh/'):fail(f"后退路径不对 {await pg.evaluate('location.pathname')}")
+        await pg.click('[data-w-dl] >> nth=0');await pg.wait_for_timeout(300)
+        if not await pg.evaluate("!!document.querySelector('#layer') && document.querySelector('#layer').innerText.includes('iPhone')"):fail('下载弹窗未打开')
+        await pg.goto(U+'zh/apply');await pg.wait_for_timeout(400)
+        btn=await pg.query_selector('#wform [type=submit], #wform button.w-btn.blue')
+        if btn:
+            await btn.click();await pg.wait_for_timeout(300)
+            if await pg.evaluate("document.querySelectorAll('.w-f.er').length")==0:fail('合作申请空提交未显示校验错误')
+        else:fail('找不到合作申请提交按钮')
+        await pg.goto(U+'#/site/service');await pg.wait_for_timeout(400)
+        if not (await pg.evaluate('location.pathname')).endswith('/zh/service'):fail('旧 # 链接未跳转到路径')
+        await pg.goto(U+'zh/rates');await pg.wait_for_timeout(300);await pg.click('[data-w-back]');await pg.wait_for_timeout(400)
+        if not await pg.evaluate("!document.querySelector('.app').hidden"):fail('返回运营后台失败')
+        for a in ['#/contents','#/slots','#/cats','#/apps','#/settings']:
+            await pg.goto(U+a);await pg.wait_for_timeout(300)
+            if not await pg.evaluate("!document.querySelector('.app').hidden && document.querySelector('.app').innerText.length>60"):fail(f'后台 {a} 未正常渲染')
+        # 链接改为 <a> 后：点击不整页刷新、手机抽屉菜单、文章卡片
+        await pg.goto(U+'zh/');await pg.wait_for_timeout(400);await pg.evaluate("window.__alive=1")
+        await pg.click('.w-nav a[data-w-go="academy"]');await pg.wait_for_timeout(300)
+        if not (await pg.evaluate("location.pathname")).endswith('/zh/academy') or not await pg.evaluate("window.__alive===1"):fail('导航链接点击后整页刷新或路径错误')
+        await pg.click('a.w-card >> nth=0');await pg.wait_for_timeout(300)
+        if '/zh/detail/' not in await pg.evaluate("location.pathname") or not await pg.evaluate("window.__alive===1"):fail('文章卡片点击异常')
+        await pg.set_viewport_size({'width':390,'height':844});await pg.goto(U+'zh/');await pg.wait_for_timeout(400)
+        await pg.click('[data-w-menu].w-burger');await pg.wait_for_timeout(200)
+        await pg.click('.w-drawer-panel a[data-w-go="rates"]');await pg.wait_for_timeout(300)
+        if not (await pg.evaluate("location.pathname")).endswith('/zh/rates') or not await pg.evaluate("document.querySelector('.w-drawer').hidden"):fail('手机抽屉菜单导航异常')
+        await pg.set_viewport_size({'width':1440,'height':900})
+        await pg.goto(U+'zh/limits');await pg.wait_for_timeout(300)
+        if await pg.evaluate("document.querySelectorAll('#site [data-w-soon]').length"):fail('仍有页面待设计占位链接')
+        # 文案回归（2026-12-07 定稿的修改）
+        txt=lambda: pg.evaluate("document.querySelector('#site').innerText")
+        for path in ['zh/','zh/download','zh/guide/transfer','zh/complaints','zh/crypto-withdrawal','zh/detail/FQ20261003']:
+            await pg.goto(U+path);await pg.wait_for_timeout(250)
+            if '你' in await txt():fail(f'{path} 仍有「你」')
+        await pg.goto(U+'zh/limits');await pg.wait_for_timeout(250);t=await txt()
+        if '分多笔' in t or '请联系 7×24 在线客服处理' not in t:fail('限额页超出范围文案未更新')
+        await pg.goto(U+'zh/');await pg.wait_for_timeout(250);t=await txt()
+        if '换汇 0 手续费，秒级到账' not in t or '157 USDT' in t or '\n157\n' in t:fail('首页服务卡或金额未更新')
+        await pg.goto(U+'zh/rates');await pg.wait_for_timeout(250)
+        if '156.86 USDT' not in await txt():fail('如何换算金额未统一为 156.86')
+        await pg.goto(U+'zh/rates/usdt-php');await pg.wait_for_timeout(250)
+        if '100 PHP' not in await txt() or '64 PHP' in await txt():fail('反向换算表未改为整数金额')
+        for c,cur in [('tokyo','JPY'),('hong-kong','HKD'),('kuala-lumpur','MYR')]:
+            await pg.goto(U+'zh/city/'+c);await pg.wait_for_timeout(250);t=await txt()
+            if f'USDT → {cur}' not in t or '请在 App 内查询' in t:fail(f'城市页 {c} 未显示 {cur} 汇率')
+        await pg.goto(U+'zh/guide/transfer');await pg.wait_for_timeout(250)
+        if not await pg.evaluate("!!document.querySelector('a[data-w-go=\"detail/TU20261011\"]')"):fail('新手汇款指南第 5 步未链到「如何汇款」')
+        # 领导意见（2026-12-08）
+        await pg.goto(U+'zh/');await pg.wait_for_timeout(250);t=await txt()
+        for must in ['换汇免手续费，确认即到账','无需审核，秒级到账','一站式服务','多重验证，守护账户与资金','登录保护','支付保护','验证码防盗刷','易夺宝','红包','40 余种货币通兑·特有黄金交付·极速到账']:
+            if must not in t:fail(f'首页缺少「{must}」')
+        if '上百种' in t:fail('首页仍有「上百种」')
+        await pg.goto(U+'en/');await pg.wait_for_timeout(250);t=await txt()
+        if '40+ currencies · Gold delivery · Fast settlement' not in t:fail('英文下载区未改为 40+')
+        if 'Hundreds of currencies' in t:fail('英文下载区仍有 Hundreds of currencies')
+        for gone in ['免收换汇手续费','换汇无需审核','一站式资金服务','用户评价','账户安全，订单可查']:
+            if gone in t:fail(f'首页仍有「{gone}」')
+        await pg.goto(U+'zh/service');await pg.wait_for_timeout(250)
+        if '支持 MK、德信充值与提现、红包' not in await txt():fail('服务页娱乐模式未加红包')
+        await pg.goto(U+'zh/about');await pg.wait_for_timeout(250);t=await txt()
+        if '我们的团队' in t or '团队照片' in t:fail('关于我们仍有「我们的团队」')
+        # 关于我们并入旧官网内容、下载入口（2026-12-08）
+        await pg.goto(U+'zh/about');await pg.wait_for_timeout(250);t=await txt()
+        for must in ['新一代互联网银行','覆盖全球多个国家','支持定制需求服务','每日更新最优惠汇率','我们的优势','安全保证','快速国际汇款','优惠汇率','联系我们']:
+            if must not in t:fail(f'关于我们缺少「{must}」')
+        if '我们的使命' in t:fail('关于我们仍有重复的「我们的使命」')
+        await pg.goto(U+'zh/');await pg.wait_for_timeout(250)
+        await pg.click('.w-tools a[data-w-go="download"]');await pg.wait_for_timeout(300)
+        if not (await pg.evaluate("location.pathname")).endswith('/zh/download') or '下载易换 App' not in await txt():fail('顶部「下载 App」未进入下载页')
+        # 嵌在预览框里（如 Claude 预览）：站内链接必须是 # 地址，点击不跳出
+        fp=await b.new_page(viewport={'width':1300,'height':950})
+        await fp.goto(f'http://127.0.0.1:{PORT}/frame.html');await fp.wait_for_timeout(800)
+        fr=fp.frame_locator('#f')
+        fh=fp.frames[1]
+        bad=await fh.evaluate("[...document.querySelectorAll('#site a[href]')].map(a=>a.getAttribute('href')).filter(h=>!h.startsWith('#')&&!/^(https?:|mailto:|tel:)/.test(h))")
+        if bad:fail(f'预览框内仍有非 # 站内链接 {bad[:3]}')
+        await fh.click('.w-nav a[data-w-go="about"]');await fh.wait_for_timeout(400)
+        st=await fh.evaluate("[location.pathname,location.hash,(document.querySelector('#site h1')||{}).textContent]")
+        if st[0]!='/yihuan-proto/' or st[1]!='#/site/about' or '关于易换' not in (st[2] or ''):fail(f'预览框内点击导航异常 {st}')
+        await fp.close()
+        if errs:fail(f'功能测试期间脚本报错: {errs[:3]}')
+        await pg.close()
+        # ---------- 本地文件模式：渲染、溢出 ----------
+        n=0
+        for w in [1440,390]:
+            pg=await b.new_page(viewport={'width':w,'height':900});errs=[]
+            pg.on('pageerror',lambda e:errs.append(str(e)))
+            await pg.goto('file://'+SRC+'#/site/home');await pg.wait_for_timeout(400)
+            badf=await pg.evaluate("[...document.querySelectorAll('#site a[href]')].map(a=>a.getAttribute('href')).filter(h=>!h.startsWith('#')&&!/^(https?:|mailto:|tel:)/.test(h))")
+            if badf:fail(f'本地文件模式仍有非 # 站内链接 {badf[:3]}')
+            for L in ['zh','en']:
+                await pg.evaluate(f"SL='{L}'")
+                for r in allr:
+                    errs.clear()
+                    await pg.evaluate(f"location.hash='#/site/{r or 'home'}'");await pg.wait_for_timeout(120)
+                    sw=await pg.evaluate('document.documentElement.scrollWidth');n+=1
+                    if sw!=w:fail(f'[文件模式 {w} {L}/{r}] 横向溢出 {sw}')
+                    if errs:fail(f'[文件模式 {w} {L}/{r}] 报错 {errs[:2]}')
+            await pg.close()
+        print(f'文件模式：检查 {n} 次渲染')
+        await b.close()
+asyncio.run(main())
+srv.shutdown()
+for w in WARN:print('提示:',w)
+if FAIL:
+    print(f'失败 {len(FAIL)} 项:');[print(' -',f) for f in FAIL[:40]];sys.exit(1)
+print('全部通过')

@@ -1,0 +1,5 @@
+# 示例：域名为占位，上线时替换
+User-agent: *
+Allow: /
+Disallow: /admin/
+Sitemap: https://www.example.com/sitemap.xml
