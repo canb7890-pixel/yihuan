@@ -87,6 +87,8 @@ async def main():
         v=await pg.evaluate("[wf.value,wt.value]")
         if v!=['USDT','VND']:fail(f'首页快捷组合未填入计算器: {v}')
         await pg.click('.w-ft a[data-w-go="city/manila"]');await pg.wait_for_timeout(300)
+        if await pg.evaluate("!!document.querySelector('.w-ft .fb,.w-ft .ch,.w-ft .cp') || document.body.innerText.includes('版权所有') || document.body.innerText.includes('中文官方频道')"):fail('页脚品牌区应已删除')
+        if not await pg.evaluate("!!document.querySelector('.w-dock [data-w-proto]') && !!document.querySelector('.w-dock [data-w-kf]') && !!document.querySelector('.w-dock a.dl[data-w-go=\"download\"]')"):fail('右侧悬浮按钮缺失')
         await pg.select_option('#wlang','en');await pg.wait_for_timeout(300)
         if not (await pg.evaluate('location.pathname')).endswith('/en/city/manila'):fail('语言切换后路径不对')
         await pg.go_back();await pg.wait_for_timeout(300)
