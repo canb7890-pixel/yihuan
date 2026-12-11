@@ -203,7 +203,7 @@ async def main():
         await pg.goto(U+'zh/');await pg.wait_for_timeout(200)
         if await pg.evaluate("document.querySelectorAll('.w-hero-dots button').length")!=3:fail('默认首屏不是三张')
         if await pg.evaluate("!!document.querySelector('.w-hero-slide .w-btn')"):fail('轮播图片上不该有按钮')
-        if not await pg.evaluate("!!document.querySelector('.w-hero-copy .w-btn.white')"):fail('查询汇率按钮不在图片外')
+        if not await pg.evaluate("!!document.querySelector('.w-hero-cta .w-btn.white')"):fail('查询汇率按钮不在轮播图外面')
         await pg.click('.w-hero-dots button:nth-child(2)')
         if not await pg.evaluate("document.querySelectorAll('.w-hero-slide')[1].classList.contains('on')"):fail('轮播未切到第二张')
         await pg.evaluate("renderSite(['home'])");await pg.wait_for_timeout(4500)
