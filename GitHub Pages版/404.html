@@ -764,21 +764,22 @@ table.w-tbl{width:100%;border-collapse:collapse;min-width:1040px;font-variant-nu
 /* 首屏 */
 .w-hero{position:relative;overflow:hidden;color:#fff;background:radial-gradient(760px 520px at 78% 18%,rgba(111,140,255,.5),transparent 62%),linear-gradient(180deg,var(--w-deep),var(--w-ink-blue))}
 .w-hero .w-wrap{display:block;padding-block:0}
-.w-hero .w-hero-g{position:relative;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:40px;align-items:end;padding-top:88px}
-.w-hero .w-hero-g>div:first-child{padding-bottom:72px}
+.w-hero .w-hero-g{position:relative;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:28px;align-items:center;padding-top:72px}
+.w-hero .w-hero-copy{padding-bottom:36px}
 .w-hero h1{margin:0;font-size:76px;line-height:1.12;font-weight:900;letter-spacing:.01em}
 .w-hero h1 em{font-style:normal;color:var(--w-gold)}
 .w-hero .sub{margin:22px 0 0;font-size:20px;color:#DCE4FF}
 .w-hero .cta{display:flex;gap:14px;margin-top:36px;flex-wrap:wrap}
-.w-hero-rot{position:relative;display:grid}
-.w-hero-slide{grid-area:1/1;opacity:0;visibility:hidden;pointer-events:none}
-.w-hero-slide.on{opacity:1;visibility:visible;pointer-events:auto;z-index:1}
-.w-hero-slide.img{position:relative;min-height:520px}
-.w-hero-slide.img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.w-hero-dots{position:absolute;z-index:4;left:0;right:0;bottom:16px;display:flex;justify-content:center;gap:8px}
+.w-hero-visual{position:relative;height:520px;min-width:0;border-radius:28px;overflow:hidden}
+.w-hero-rot{position:relative;display:grid;height:100%}
+.w-hero-slide{grid-area:1/1;opacity:0;z-index:0;transition:opacity .6s ease}
+.w-hero-slide.on{opacity:1;z-index:1}
+.w-hero-slide img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 18%}
+.w-hero-dots{position:absolute;z-index:4;left:0;right:0;bottom:8px;display:flex;justify-content:center;gap:8px}
 .w-hero-dots button{width:8px;height:8px;padding:0;border:0;border-radius:99px;background:rgba(255,255,255,.55);box-shadow:0 0 0 1px rgba(8,18,50,.28);cursor:pointer}
 .w-hero-dots button.on{width:22px;background:#fff}
-@media (max-width:980px){.w-hero-slide.img{min-height:360px}}
+@media (max-width:980px){.w-hero-visual{height:340px;margin-top:12px}}
+@media (prefers-reduced-motion:reduce){.w-hero-slide{transition:none}}
 .w-phones{position:relative;height:470px;overflow:visible;clip-path:inset(-200px -400px 0 -400px);margin-bottom:0}
 .w-phone{position:absolute;bottom:0;width:236px;height:450px;border-radius:36px 36px 0 0;border:7px solid #fff;border-bottom:0;background:#F6F8FE;padding:18px 14px;color:var(--w-ink);box-shadow:0 30px 70px rgba(4,12,50,.45)}
 .w-phone.p1{left:4%;bottom:-36px;transform:rotate(-7deg);opacity:1}
@@ -2614,30 +2615,23 @@ function wHomeMore(){
     </div></div></section>
   ${start.length?`<section class="w-sec"><div class="w-wrap"><div class="w-shd"><div><h2 class="w-h2">${tr('入门教程','Getting started')}</h2><p class="w-sub">${tr('安装、安全设置与首次交易，按步骤完成。','Install, secure your account and make your first transaction, step by step.')}</p></div><button class="w-more" data-w-go="academy">${tr('进入新手学院','Visit the Academy')} ›</button></div><div class="w-g3">${start.map(wCard).join('')}</div></div></section>`:''}`;
 }
-function wHeroBuiltin(){
-  return `${wRings('hero')}<div class="w-wrap w-hero-g"><div>
-    <h1>${tr('“<em>易</em>”享全球，<br>“<em>换</em>”得财富','Exchange money<br>the <em>easy</em> way')}</h1>
-    <p class="sub">${tr('40 余种货币，实时汇率，秒级到账。','40+ currencies. Live rates. Settled in seconds.')}</p>
-    <div class="cta"><button class="w-btn white" data-w-scroll="w-calc">${tr('查询汇率','Check rates')}</button><button class="w-btn glass" data-w-dl>${tr('下载 App','Get the app')}</button></div></div>
-    <div class="w-phones">${wDev('home','p1')}${wDev('exchange','p2')}<span class="w-float f1" aria-hidden="true"><i>${svg('M5 12l5 5L20 7',16)}</i><span><small>${tr('换汇','Exchange')}</small><b>${tr('换汇 0 手续费','Zero exchange fees')}</b></span></span><span class="w-float f2" aria-hidden="true"><i>${svg('M13 3L5 14h6l-1 7 8-11h-6z',16)}</i><span><small>USDT → PHP</small><b>${tr('秒级到账','Settled in seconds')}</b></span></span></div></div>`;
-}
+function heroFile(n){return BASE+'assets/hero/'+n+'.jpg'}
+function heroDefaults(){return [1,2,3].map(n=>({id:'h'+n,kind:'img',src:heroFile(n),alt:''}))}
 function heroSlides(){
-  const src=HERO&&Array.isArray(HERO.slides)&&HERO.slides.length?HERO.slides:[{id:'builtin',kind:'builtin'}];
-  const rows=src.filter(s=>s&&(s.kind==='builtin'||s.src));
-  return rows.length?rows:[{id:'builtin',kind:'builtin'}];
+  const src=HERO&&Array.isArray(HERO.slides)&&HERO.slides.length?HERO.slides:heroDefaults();
+  const rows=src.filter(s=>s&&s.kind!=='builtin'&&s.src);
+  return rows.length?rows:heroDefaults();
 }
 let HERO_TIMER=0;
+const HERO_MS=4000;
 function bindHero(){
   if(HERO_TIMER){clearInterval(HERO_TIMER);HERO_TIMER=0}
   const rot=document.querySelector('.w-hero-rot');if(!rot)return;
   const slides=[...rot.querySelectorAll('.w-hero-slide')];if(slides.length<2)return;
   const dots=[...rot.querySelectorAll('.w-hero-dots button')];
   let i=slides.findIndex(el=>el.classList.contains('on'));if(i<0)i=0;
-  const show=n=>{i=(n+slides.length)%slides.length;slides.forEach((el,k)=>el.classList.toggle('on',k===i));dots.forEach((el,k)=>{el.classList.toggle('on',k===i);if(k===i)el.setAttribute('aria-current','true');else el.removeAttribute('aria-current')})};
-  const stop=()=>{if(HERO_TIMER){clearInterval(HERO_TIMER);HERO_TIMER=0}};
-  const play=()=>{stop();if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;HERO_TIMER=setInterval(()=>show(i+1),5000)};
-  rot.onmouseenter=stop;rot.onmouseleave=play;
-  rot.onfocusin=stop;rot.onfocusout=play;
+  const show=n=>{i=(n+slides.length)%slides.length;slides.forEach((el,k)=>{const on=k===i;el.classList.toggle('on',on);el.setAttribute('aria-hidden',on?'false':'true')});dots.forEach((el,k)=>{el.classList.toggle('on',k===i);if(k===i)el.setAttribute('aria-current','true');else el.removeAttribute('aria-current')})};
+  const play=()=>{if(HERO_TIMER){clearInterval(HERO_TIMER);HERO_TIMER=0}if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;HERO_TIMER=setInterval(()=>show(i+1),HERO_MS)};
   dots.forEach((b,k)=>b.onclick=ev=>{ev.preventDefault();show(k);play()});
   play();
 }
@@ -2646,9 +2640,13 @@ function wHome(){
   const GI={'扫一扫':'M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M4 12h16','收款':'M12 4v12M7 11l5 5 5-5M5 20h14','换汇':'M7 7h11l-3-3M17 17H6l3 3','提现':'M12 20V8M7 13l5-5 5 5M5 4h14','充值':'M12 5v14M5 12h14','转账':'M5 12h14M13 6l6 6-6 6','生活缴费':'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6','更多':'M5 12h.01M12 12h.01M19 12h.01'};
   const grid=[['扫一扫','Scan'],['收款','Receive'],['换汇','Exchange'],['提现','Withdraw'],['充值','Top up'],['转账','Transfer'],['生活缴费','Bills'],['更多','More']].map(([z,e])=>`<span><i>${svg(GI[z],15)}</i>${tr(z,e)}</span>`).join('');
   const hs=heroSlides(),multi=hs.length>1;
-  const slides=hs.map((s,i)=>s.kind==='builtin'?`<div class="w-hero-slide${i?'':' on'}">${wHeroBuiltin()}</div>`:`<div class="w-hero-slide img${i?'':' on'}"><img src="${esc(s.src)}" alt="${esc(s.alt||'')}"></div>`).join('');
+  const slides=hs.map((s,i)=>`<div class="w-hero-slide${i?'':' on'}" aria-hidden="${i?'true':'false'}"><img src="${esc(s.src)}" alt="${esc(s.alt||'')}"></div>`).join('');
   const dots=multi?`<div class="w-hero-dots">${hs.map((_,i)=>`<button type="button" data-w-hdot="${i}" aria-label="${i+1}"${i?'':' class="on" aria-current="true"'}></button>`).join('')}</div>`:'';
-  return `<section class="w-hero"><div class="w-hero-rot"${multi?' aria-roledescription="carousel"':''}>${slides}${dots}</div>
+  return `<section class="w-hero">${wRings('hero')}<div class="w-wrap w-hero-g"><div class="w-hero-copy">
+    <h1>${tr('“<em>易</em>”享全球，<br>“<em>换</em>”得财富','Exchange money<br>the <em>easy</em> way')}</h1>
+    <p class="sub">${tr('40 余种货币，实时汇率，秒级到账。','40+ currencies. Live rates. Settled in seconds.')}</p>
+    <div class="cta"><button class="w-btn white" data-w-scroll="w-calc">${tr('查询汇率','Check rates')}</button><button class="w-btn glass" data-w-dl>${tr('下载 App','Get the app')}</button></div></div>
+    <div class="w-hero-visual"><div class="w-hero-rot"${multi?' aria-roledescription="carousel"':''}>${slides}${dots}</div></div></div>
     <div class="w-wrap"><div class="w-board">
       <div class="st"><div><b>40+</b><span>${tr('支持币种','Currencies')}</span></div><div><b>${tr('秒级','In seconds')}</b><span>${tr('换汇到账','Exchange settlement')}</span></div><div><b>${tr('7×24','24/7')}</b><span>${tr('在线客服','Support')}</span></div></div>
       <div class="rt"><span class="lv"><i></i><span>${tr('实时汇率','Live rates')}</span></span>${hotView('svc').map(r=>`<button data-w-pair="${r.a}:${r.b}:1"><span class="fp">${flag(r.a,17)}${flag(r.b,17)}</span><span><em>${r.a}/${r.b}</em><strong class="w-qrate">${r.st==='down'?tr('暂无报价','Rate unavailable'):fmtRate(rateOf(r.a,r.b),r.b)}</strong></span></button>`).join('')}</div>
@@ -3222,16 +3220,18 @@ function pageFx(){
 /* ---------- 首页首屏 ---------- */
 let HERO=null,HERODRAFT=null;
 const HERO_MAX=6;
-function heroSeed(){return {slides:[{id:'builtin',kind:'builtin'}]}}
+function heroSeed(){return {slides:heroDefaults()}}
 function pageHero(){
   if(!HERODRAFT)HERODRAFT=JSON.parse(JSON.stringify(HERO||heroSeed()));
+  HERODRAFT.slides=HERODRAFT.slides.filter(s=>s&&s.kind!=='builtin'&&s.src);
+  if(!HERODRAFT.slides.length)HERODRAFT.slides=heroDefaults();
   const d=HERODRAFT,ok=can('edit')||can('publish'),n=d.slides.length;
   crumb('首页首屏');
   $('#page').innerHTML=`<div class="ph"><h1>首页首屏</h1><span class="sp"></span>${ok?`<button class="btn pri" id="hSave">保存并生效</button>`:''}</div>
-    <p class="hint" style="margin:-8px 0 14px">一张时前台不轮播，两张及以上每 5 秒切换。汇率条不跟着轮播。最多 ${HERO_MAX} 张。未保存过时，前台仍是现在这一屏。</p>
+    <p class="hint" style="margin:-8px 0 14px">右侧图片轮播，每 ${HERO_MS/1000} 秒一张。查询汇率和下载 App 固定在图片外面，不跟着换。汇率条也不轮播。最多 ${HERO_MAX} 张。</p>
     <div class="card">${d.slides.map((s,i)=>`<div class="hrow">
-      ${s.kind==='builtin'?'<div class="phn">现有首屏</div>':`<img src="${esc(s.src)}" alt="">`}
-      <div style="flex:1;min-width:0">${s.kind==='builtin'?'<b>现有首屏</b><div class="hint">口号、按钮和手机示意</div>':`<input class="inp" data-halt="${i}" maxlength="40" placeholder="图片说明，仅用于读屏" value="${esc(s.alt||'')}" ${ok?'':'disabled'}>`}</div>
+      <img src="${esc(s.src)}" alt="">
+      <div style="flex:1;min-width:0"><input class="inp" data-halt="${i}" maxlength="40" placeholder="图片说明，仅用于读屏" value="${esc(s.alt||'')}" ${ok?'':'disabled'}></div>
       ${ok?`<button class="btn sm icon" data-act="up" data-i="${i}" aria-label="上移" ${i?'':'disabled'}>↑</button><button class="btn sm icon" data-act="down" data-i="${i}" aria-label="下移" ${i<n-1?'':'disabled'}>↓</button><button class="btn sm" data-act="rm" data-i="${i}" ${n<2?'disabled':''}>移除</button>`:''}
     </div>`).join('')}</div>
     ${ok&&n<HERO_MAX?`<label class="btn" style="margin-top:14px;position:relative">添加图片<input id="hfile" type="file" accept="image/jpeg,image/png,image/webp" style="position:absolute;inset:0;opacity:0;cursor:pointer" aria-label="添加图片"></label>`:''}`;
