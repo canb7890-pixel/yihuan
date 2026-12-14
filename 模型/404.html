@@ -780,7 +780,7 @@ table.w-tbl{width:100%;border-collapse:collapse;min-width:1040px;font-variant-nu
 .w-hero-dots button{width:8px;height:8px;padding:0;border:0;border-radius:99px;background:rgba(255,255,255,.55);box-shadow:0 0 0 1px rgba(8,18,50,.28);cursor:pointer}
 .w-hero-dots button.on{width:22px;background:#fff}
 @media (max-width:980px){.w-hero-visual{height:420px;margin-top:16px}.w-hero-cta{left:20px;bottom:36px}.w-hero h1{font-size:36px}.w-hero-slide.classic{grid-template-columns:1fr .8fr;padding:12px 8px 72px 20px}}
-@media (prefers-reduced-motion:reduce){.w-hero-slide{transition:none}}
+@media (prefers-reduced-motion:reduce){.w-hero-slide,.w-hero-txt{transition:none}}
 .w-phones{position:relative;height:470px;overflow:visible;clip-path:inset(-200px -400px 0 -400px);margin-bottom:0}
 .w-phone{position:absolute;bottom:0;width:236px;height:450px;border-radius:36px 36px 0 0;border:7px solid #fff;border-bottom:0;background:#F6F8FE;padding:18px 14px;color:var(--w-ink);box-shadow:0 30px 70px rgba(4,12,50,.45)}
 .w-phone.p1{left:4%;bottom:-36px;transform:rotate(-7deg);opacity:1}
@@ -1389,36 +1389,42 @@ html[lang=en] .w-abgrid p{text-align:left}
 @media (max-width:980px){.w-abhero .w-split,.w-abgrid{grid-template-columns:1fr;gap:28px}.w-abfeat{grid-template-columns:1fr}.w-abadv{grid-template-columns:1fr}.w-abadv>div+div{border-left:0;border-top:1px solid var(--w-line)}}
 @media (max-width:640px){.w-abhero{padding:40px 0 24px}.w-abhero h1.w-h2{font-size:36px}.w-abhero .w-sub{font-size:16px}.w-abgrid .nums b{font-size:28px}.w-abgrid p{font-size:16px;text-align:left}.w-abgrid .nums{padding:6px 22px}.w-abadv>div{padding:28px 22px}}
 
-/* 首屏改版 2026-12-14：文案和按钮固定在左侧，只轮换右侧图片 */
+/* 首屏 2026-12-14：每张是一整张图，文案做在图上；按语言、电脑 / 手机分别配图；两个按钮固定压在图上 */
 .w-hero .w-wrap{display:block}
-.w-hero-g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:48px;align-items:center;padding:56px 0 40px}
-.w-hero .w-hero-copy{position:relative;z-index:2}
-.w-hero h1{font-size:clamp(36px,4.6vw,64px);line-height:1.15}
-html:lang(zh) .w-hero h1{white-space:nowrap}
-.w-hero .w-hero-cta{position:static;display:flex;gap:14px;flex-wrap:wrap;margin-top:36px}
-.w-hero .w-hero-cta .w-btn.glass{background:transparent;border-color:rgba(255,255,255,.7)}
-.w-hero-visual{position:relative;height:440px;margin:0;border-radius:0;overflow:visible}
+.w-hero-visual{position:relative;height:520px;margin:28px 0 0;border-radius:20px;overflow:hidden}
 .w-hero-rot{position:relative;display:grid;height:100%}
-.w-hero-slide{grid-area:1/1;position:relative;opacity:0;z-index:0;transition:opacity .6s ease;display:block;padding:0}
-.w-hero-slide.on{opacity:1;z-index:1}
-.w-hero-slide img{position:absolute;inset:0;width:100%;height:100%}
-.w-hero-slide.app img{object-fit:contain;object-position:center bottom}
-.w-hero-slide.app{-webkit-mask-image:linear-gradient(180deg,#000 78%,transparent);mask-image:linear-gradient(180deg,#000 78%,transparent)}
-.w-hero-slide.photo{border-radius:20px;overflow:hidden;box-shadow:0 30px 60px -24px rgba(4,10,40,.6)}
-.w-hero-slide.photo img{object-fit:cover;object-position:center}
-.w-hero-dots{position:absolute;left:0;right:0;bottom:-26px;display:flex;justify-content:center;gap:8px}
-.w-hero-dots button{width:8px;height:8px;padding:0;border:0;border-radius:99px;background:rgba(255,255,255,.4);box-shadow:none;cursor:pointer}
+.w-hero-slide{grid-area:1/1;position:relative;opacity:0;visibility:hidden;z-index:0;transition:opacity .6s ease,visibility 0s .6s}
+.w-hero-slide.on{opacity:1;visibility:visible;z-index:1;transition:opacity .6s ease}
+.w-hero-slide>picture,.w-hero-slide>picture img{position:absolute;inset:0;width:100%;height:100%}
+.w-hero-slide>picture img{object-fit:cover;object-position:center}
+.w-hero-slide.classic{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);align-items:center;gap:8px;padding:8px 8px 104px 48px}
+.w-hero-slide.classic .ht{margin:0;font-size:clamp(36px,4.6vw,64px);line-height:1.15;font-weight:900;letter-spacing:.01em;color:#fff}
+.w-hero-slide.classic .ht em{font-style:normal;color:var(--w-gold)}
+html:lang(zh) .w-hero-slide.classic .ht{white-space:nowrap}
+.w-hero-slide.classic img{width:100%;height:100%;max-height:470px;object-fit:contain;object-position:center bottom;-webkit-mask-image:linear-gradient(180deg,#000 80%,transparent);mask-image:linear-gradient(180deg,#000 80%,transparent)}
+.w-hero .w-hero-cta{position:absolute;z-index:5;left:48px;bottom:48px;display:flex;gap:14px;flex-wrap:wrap;margin:0}
+.w-hero .w-hero-cta .w-btn.glass{background:rgba(8,18,50,.42);border-color:rgba(255,255,255,.85);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.w-hero-dots{position:absolute;z-index:4;left:0;right:0;bottom:16px;display:flex;justify-content:center;gap:8px}
+.w-hero-dots button{width:8px;height:8px;padding:0;border:0;border-radius:99px;background:rgba(255,255,255,.55);box-shadow:0 0 0 1px rgba(8,18,50,.25);cursor:pointer}
 .w-hero-dots button.on{width:22px;background:#fff}
-.w-hero .w-board{margin-top:36px}
+.w-sr{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.w-hero .w-board{margin-top:28px}
 @media (max-width:980px){
-  .w-hero-g2{grid-template-columns:minmax(0,1fr);gap:28px;padding:40px 0 36px}
-  .w-hero h1{font-size:clamp(34px,9.6vw,52px)}
-  .w-hero .w-hero-cta{margin-top:24px}
-  .w-hero-visual{height:300px}
+  .w-hero-visual{height:440px}
+  .w-hero-slide.classic{grid-template-columns:1fr .8fr;padding:12px 8px 96px 24px}
+  .w-hero .w-hero-cta{left:24px;bottom:40px}
 }
-@media (max-width:640px){.w-hero-visual{height:240px}.w-hero .sub{font-size:16px}}
+@media (max-width:640px){
+  .w-hero-visual{height:540px;margin-top:16px;border-radius:16px}
+  .w-hero-slide.classic{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr;align-items:start;gap:12px;padding:28px 20px 96px}
+  .w-hero-slide.classic .ht{font-size:clamp(32px,9.2vw,44px)}
+  .w-hero-slide.classic .sub{font-size:15px;margin-top:10px}
+  .w-hero-slide.classic img{max-height:250px}
+  .w-hero .w-hero-cta{left:20px;right:20px;bottom:36px;gap:10px}
+  .w-hero .w-hero-cta .w-btn{flex:1}
+  .w-hero-dots{bottom:12px}
+}
 @media (prefers-reduced-motion:reduce){.w-hero-slide{transition:none}}
-
 /* 右下角悬浮按钮 2026-12-14：样式照现网，尺寸缩小；手机合成一个按钮，点开再展开 */
 .w-dock{right:24px;bottom:28px;gap:12px}
 .w-dock :is(button,a.dl),.w-dock svg{width:56px;height:56px}
@@ -1525,6 +1531,16 @@ html:lang(zh) .w-hero h1{white-space:nowrap}
 .tbl tr.warn td{background:#FFF9F8}
 .tbl td .btn.icon+.btn.icon{margin-left:4px}
 a.btn{text-decoration:none}
+
+
+.hcard{margin-bottom:14px}
+.hcard .card-hd{display:flex;align-items:center;gap:8px}
+.hclassic{display:flex;align-items:center;gap:18px}
+.htbl td{vertical-align:middle}
+.hcell{display:flex;align-items:center;gap:10px;min-height:56px}
+.hcell img{width:96px;height:48px;object-fit:cover;border-radius:6px;background:#EEF1F6}
+.hcell>span{display:inline-grid;place-items:center;width:96px;height:48px;border:1px dashed var(--line,#D5DAE5);border-radius:6px;font-size:12px;color:var(--ink3,#8A93A6)}
+.hcell .lnk{cursor:pointer}
 </style>
 </head>
 <body>
@@ -2756,10 +2772,17 @@ function wHomeMore(){
   ${start.length?`<section class="w-sec"><div class="w-wrap"><div class="w-shd"><div><h2 class="w-h2">${tr('入门教程','Getting started')}</h2><p class="w-sub">${tr('安装、安全设置与首次交易，按步骤完成。','Install, secure your account and make your first transaction, step by step.')}</p></div><button class="w-more" data-w-go="academy">${tr('进入新手学院','Visit the Academy')} ›</button></div><div class="w-g3">${start.map(wCard).join('')}</div></div></section>`:''}`;
 }
 function heroFile(n){return BASE+'assets/hero/'+n+'.jpg'}
-function heroDefaults(){return [{id:'h1',kind:'img',src:BASE+'assets/hero/1.png',alt:''},{id:'h2',kind:'img',src:heroFile(2),alt:''},{id:'h3',kind:'img',src:heroFile(3),alt:''}]}
+function heroDefaults(){return [{id:'h1',kind:'classic',src:BASE+'assets/hero/1.png'},{id:'h2',kind:'img',imgs:{zh:{pc:heroFile(2),alt:''}}},{id:'h3',kind:'img',imgs:{zh:{pc:heroFile(3),alt:''}}}]}
+/* 首屏图片按语言取：当前语言 → 英文 → 中文。手机图缺省时用同一语言的电脑图 */
+function heroImg(s){
+  if(!s.imgs&&s.src)return {pc:s.src,m:'',alt:s.alt||''};
+  const im=s.imgs||{},l=[SL,'en','zh'].find(k=>im[k]&&im[k].pc);
+  return l?{pc:im[l].pc,m:im[l].m||'',alt:im[l].alt||''}:null;
+}
+function heroIsClassic(s){return s.kind==='classic'||(!s.imgs&&/\/hero\/1\.png(?:$|\?)/.test(s.src||''))}
 function heroSlides(){
   const src=HERO&&Array.isArray(HERO.slides)&&HERO.slides.length?HERO.slides:heroDefaults();
-  const rows=src.filter(s=>s&&s.kind!=='builtin'&&s.src);
+  const rows=src.filter(s=>s&&(heroIsClassic(s)||heroImg(s)));
   return rows.length?rows:heroDefaults();
 }
 let HERO_TIMER=0;
@@ -2780,12 +2803,13 @@ function wHome(){
   const GI={'扫一扫':'M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M4 12h16','收款':'M12 4v12M7 11l5 5 5-5M5 20h14','换汇':'M7 7h11l-3-3M17 17H6l3 3','提现':'M12 20V8M7 13l5-5 5 5M5 4h14','充值':'M12 5v14M5 12h14','转账':'M5 12h14M13 6l6 6-6 6','生活缴费':'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6','更多':'M5 12h.01M12 12h.01M19 12h.01'};
   const grid=[['扫一扫','Scan'],['收款','Receive'],['换汇','Exchange'],['提现','Withdraw'],['充值','Top up'],['转账','Transfer'],['生活缴费','Bills'],['更多','More']].map(([z,e])=>`<span><i>${svg(GI[z],15)}</i>${tr(z,e)}</span>`).join('');
   const hs=heroSlides(),multi=hs.length>1;
-  const slides=hs.map((s,i)=>{const app=s.fit?s.fit==='contain':/\/hero\/1\.png(?:$|\?)/.test(s.src||'');return `<div class="w-hero-slide ${app?'app':'photo'}${i?'':' on'}" aria-hidden="${i?'true':'false'}"><img src="${esc(s.src)}" alt="${esc(s.alt||'')}"${i?' loading="lazy"':''}></div>`}).join('');
+  const ci=hs.findIndex(heroIsClassic),slogan=tr('“<em>易</em>”享全球，<br>“<em>换</em>”得财富','Exchange money<br>the <em>easy</em> way');
+  const slides=hs.map((s,i)=>{const on=i?'':' on',ah=`aria-hidden="${i?'true':'false'}"`;
+    if(heroIsClassic(s))return `<div class="w-hero-slide classic${on}" ${ah}><div class="w-hero-copy"><h1 class="ht">${slogan}</h1><p class="sub">${tr('40 余种货币，实时汇率，秒级到账。','40+ currencies. Live rates. Settled in seconds.')}</p></div><img src="${esc(s.src||BASE+'assets/hero/1.png')}" alt=""></div>`;
+    const im=heroImg(s);return `<div class="w-hero-slide${on}" ${ah}><picture>${im.m?`<source media="(max-width:640px)" srcset="${esc(im.m)}">`:''}<img src="${esc(im.pc)}" alt="${esc(im.alt)}"${i?' loading="lazy"':''}></picture></div>`}).join('');
   const dots=multi?`<div class="w-hero-dots">${hs.map((_,i)=>`<button type="button" data-w-hdot="${i}" aria-label="${tr('第 '+(i+1)+' 张','Slide '+(i+1))}"${i?'':' class="on" aria-current="true"'}></button>`).join('')}</div>`:'';
-  return `<section class="w-hero">${wRings('hero')}<div class="w-wrap"><div class="w-hero-g2">
-    <div class="w-hero-copy"><h1>${tr('“<em>易</em>”享全球，<br>“<em>换</em>”得财富','Exchange money<br>the <em>easy</em> way')}</h1><p class="sub">${tr('40 余种货币，实时汇率，秒级到账。','40+ currencies. Live rates. Settled in seconds.')}</p>
-    <div class="w-hero-cta"><button class="w-btn white" data-w-scroll="w-calc">${tr('查询汇率','Check rates')}</button><button class="w-btn glass" data-w-dl>${tr('下载 App','Get the app')}</button></div></div>
-    <div class="w-hero-visual"><div class="w-hero-rot"${multi?' aria-roledescription="carousel"':''}>${slides}</div>${dots}</div></div></div>
+  return `<section class="w-hero">${wRings('hero')}${ci<0?`<h1 class="w-sr">${slogan.replace(/<[^>]+>/g,'')}</h1>`:''}<div class="w-wrap"><div class="w-hero-visual"><div class="w-hero-rot"${multi?' aria-roledescription="carousel"':''}>${slides}</div>
+    <div class="w-hero-cta"><button class="w-btn white" data-w-scroll="w-calc">${tr('查询汇率','Check rates')}</button><button class="w-btn glass" data-w-dl>${tr('下载 App','Get the app')}</button></div>${dots}</div></div>
     <div class="w-wrap"><div class="w-board">
       <div class="st"><div><b>40+</b><span>${tr('支持币种','Currencies')}</span></div><div><b>${tr('秒级','In seconds')}</b><span>${tr('换汇到账','Exchange settlement')}</span></div><div><b>${tr('7×24','24/7')}</b><span>${tr('在线客服','Support')}</span></div></div>
       <div class="rt"><span class="lv"><i></i><span>${tr('实时汇率','Live rates')}</span></span>${hotView('svc').map(r=>`<button data-w-pair="${r.a}:${r.b}:1"><span class="fp">${flag(r.a,17)}${flag(r.b,17)}</span><span><em>${r.a}/${r.b}</em><strong class="w-qrate">${r.st==='down'?tr('暂无报价','Rate unavailable'):fmtRate(rateOf(r.a,r.b),r.b)}</strong></span></button>`).join('')}</div>
@@ -3370,42 +3394,44 @@ function pageFx(){
 let HERO=null,HERODRAFT=null;
 const HERO_MAX=6;
 function heroSeed(){return {slides:heroDefaults()}}
+const HLANGS=[['zh','中文',2],['en','English',1],['vi','Tiếng Việt',0],['ko','한국어',0],['km','ខ្មែរ',0],['th','ไทย',0]];
 function pageHero(){
   if(!HERODRAFT)HERODRAFT=JSON.parse(JSON.stringify(HERO||heroSeed()));
-  HERODRAFT.slides=HERODRAFT.slides.filter(s=>s&&s.kind!=='builtin'&&s.src);
+  HERODRAFT.slides=HERODRAFT.slides.filter(s=>s&&(heroIsClassic(s)||s.kind==='img'));
+  HERODRAFT.slides.forEach(s=>{if(!heroIsClassic(s)&&!s.imgs){s.imgs=s.src?{zh:{pc:s.src,alt:s.alt||''}}:{};delete s.src;s.kind='img'}});
   if(!HERODRAFT.slides.length)HERODRAFT.slides=heroDefaults();
   const d=HERODRAFT,ok=can('edit')||can('publish'),n=d.slides.length,dis=ok?'':'disabled';
-  const fitOf=s=>s.fit||(/\/hero\/1\.png(?:$|\?)/.test(s.src||'')?'contain':'cover');
+  const cell=(i,l,k)=>{const v=((d.slides[i].imgs||{})[l]||{})[k];return `<div class="hcell ${v?'has':''}">${v?`<img src="${esc(v)}" alt="">`:'<span>未上传</span>'}${ok?`<label class="lnk">${v?'更换':'上传'}<input type="file" accept="image/jpeg,image/png,image/webp" data-hup="${i}" data-l="${l}" data-k="${k}" hidden></label>${v?`<button type="button" class="lnk bad" data-act="clr" data-i="${i}" data-l="${l}" data-k="${k}">清除</button>`:''}`:''}</div>`};
   crumb('首页首屏');
   $('#page').innerHTML=`<div class="ph"><h1>首页首屏</h1><span class="sp"></span><a class="btn" href="#/site/home">查看官网首页</a>${ok?`<button class="btn pri" id="hSave">保存并生效</button>`:''}</div>
     <div class="card" style="margin-bottom:16px"><div class="card-bd hero-guide">
-      <div><b>放在哪里</b><span>首页首屏右侧。左侧的口号、副标题和两个按钮固定不变，不随图片切换。</span></div>
-      <div><b>图片要求</b><span>照片建议 4:3，宽度不小于 1600 像素，JPG 或 WebP，单张 500 KB 以内。<b>图上不要放文字</b>，否则无法切换语言。</span></div>
-      <div><b>怎么轮播</b><span>按下面的顺序，每 ${HERO_MS/1000} 秒切换一张，最多 ${HERO_MAX} 张。只有一张时不轮播。</span></div>
+      <div><b>怎么换</b><span>每张是一整张图，标题、副标题直接做在图上。每种语言上传自己的图；某种语言没上传时，显示英文图，英文也没有就显示中文图。</span></div>
+      <div><b>图片要求</b><span>电脑图 2304 × 1040，手机图 750 × 1090，JPG 或 WebP，单张 500 KB 以内。<b>左下角留空</b>给「查询汇率」「下载 App」两个按钮：电脑图约 840 × 240，手机图底部约 220 高。手机图不传时用电脑图裁切，图上的字可能被裁掉。</span></div>
+      <div><b>怎么轮播</b><span>按下面的顺序，每 ${HERO_MS/1000} 秒切换一张，最多 ${HERO_MAX} 张。只有一张时不轮播。「默认首屏」的文字由页面生成，会自动跟语言切换，不用传图。</span></div>
     </div></div>
-    <div class="card">${d.slides.map((s,i)=>{const f=fitOf(s),small=s.w&&s.w<1200;return `<div class="hrow">
-      <span class="hix">${i+1}</span>
-      <div class="hthumb ${f}"><img src="${esc(s.src)}" alt=""></div>
-      <div class="hmeta">
-        <div class="hline"><label>显示方式</label><select class="sel" data-hfit="${i}" ${dis}><option value="contain" ${f==='contain'?'selected':''}>App 画面：完整显示，不裁切</option><option value="cover" ${f==='cover'?'selected':''}>照片：铺满圆角卡片，四周可能裁切</option></select></div>
-        <div class="hline"><label>图片说明</label><input class="inp" data-halt="${i}" maxlength="40" placeholder="给读屏软件用，例如：易换 App 换汇页面" value="${esc(s.alt||'')}" ${dis}></div>
-        ${s.w?`<div class="hint ${small?'warn':''}">${s.w} × ${s.h}${small?' · 宽度不足 1200 像素，大屏上会发虚':''}</div>`:''}
-      </div>
-      ${ok?`<div class="hops"><button class="btn sm icon" data-act="up" data-i="${i}" aria-label="上移" ${i?'':'disabled'}>↑</button><button class="btn sm icon" data-act="down" data-i="${i}" aria-label="下移" ${i<n-1?'':'disabled'}>↓</button><button class="btn sm" data-act="rm" data-i="${i}" ${n<2?'disabled':''}>移除</button></div>`:''}
-    </div>`}).join('')}</div>
-    ${ok&&n<HERO_MAX?`<label class="btn" style="margin-top:14px;position:relative">添加图片<input id="hfile" type="file" accept="image/jpeg,image/png,image/webp" style="position:absolute;inset:0;opacity:0;cursor:pointer" aria-label="添加图片"></label>`:''}`;
+    ${d.slides.map((s,i)=>`<div class="card hcard"><div class="card-hd"><b>第 ${i+1} 张</b><span class="tag">${heroIsClassic(s)?'默认首屏':'图片'}</span><span class="sp" style="flex:1"></span>
+      ${ok?`<button class="btn sm icon" data-act="up" data-i="${i}" aria-label="上移" ${i?'':'disabled'}>↑</button><button class="btn sm icon" data-act="down" data-i="${i}" aria-label="下移" ${i<n-1?'':'disabled'}>↓</button><button class="btn sm" data-act="rm" data-i="${i}" ${n<2?'disabled':''}>移除</button>`:''}</div>
+      ${heroIsClassic(s)?`<div class="card-bd hclassic"><div class="hthumb contain"><img src="${esc(s.src||BASE+'assets/hero/1.png')}" alt=""></div><p class="hint">口号「“易”享全球，“换”得财富」和副标题是页面文字，六种语言自动切换；右侧是两台手机的 App 画面。这一张不用上传图片。</p></div>`
+      :`<div class="tbl-wrap"><table class="tbl htbl"><thead><tr><th style="width:120px">语言</th><th>电脑图</th><th>手机图（可选）</th><th>图上文字（给读屏软件，建议填写）</th></tr></thead><tbody>
+      ${HLANGS.map(([l,name,req])=>{const v=(s.imgs||{})[l]||{};return `<tr><td><b>${name}</b>${req===2?'<div class="hint">必填</div>':`<div class="hint">${v.pc?'':'未上传时显示'+(l==='en'?'中文图':'英文图')}</div>`}</td><td>${cell(i,l,'pc')}</td><td>${cell(i,l,'m')}</td><td><input class="inp" data-halt="${i}" data-l="${l}" maxlength="80" placeholder="例如：全球通兑的货币极速换汇平台" value="${esc(v.alt||'')}" ${dis}></td></tr>`}).join('')}
+      </tbody></table></div>`}
+    </div>`).join('')}
+    ${ok&&n<HERO_MAX?`<button class="btn" data-act="add" style="margin-top:4px">添加一张图片</button>`:''}`;
   const P=$('#page');
   P.onclick=e=>{const t=e.target.closest('[data-act],#hSave');if(!t||t.disabled)return;const i=+t.dataset.i;
-    if(t.id==='hSave'){const slides=d.slides.filter(s=>s.kind==='builtin'||s.src);if(!slides.length)return toast('至少保留一张',1);
+    if(t.id==='hSave'){const slides=d.slides.filter(s=>heroIsClassic(s)||s.imgs);if(!slides.length)return toast('至少保留一张',1);
+      const miss=slides.findIndex(x=>!heroIsClassic(x)&&!((x.imgs||{}).zh||{}).pc);if(miss>=0)return toast('第 '+(miss+1)+' 张：至少要上传中文电脑图',1);
       HERO={slides:JSON.parse(JSON.stringify(slides))};toast('已生效');return}
     if(t.dataset.act==='up'){moveArr(d.slides,i,-1);pageHero()}
     if(t.dataset.act==='down'){moveArr(d.slides,i,1);pageHero()}
     if(t.dataset.act==='rm'){if(d.slides.length<2)return;d.slides.splice(i,1);pageHero()}
+    if(t.dataset.act==='add'){if(d.slides.length>=HERO_MAX)return toast('最多 '+HERO_MAX+' 张',1);d.slides.push({id:uid('h'),kind:'img',imgs:{}});pageHero()}
+    if(t.dataset.act==='clr'){const im=d.slides[i].imgs[t.dataset.l];if(im){delete im[t.dataset.k];if(!im.pc&&!im.m&&!im.alt)delete d.slides[i].imgs[t.dataset.l]}pageHero()}
   };
-  P.oninput=e=>{const t=e.target;if(t.dataset.halt===undefined)return;d.slides[+t.dataset.halt].alt=t.value.trim()};
-  P.onchange=e=>{const t=e.target;if(t.dataset.hfit===undefined)return;d.slides[+t.dataset.hfit].fit=t.value;pageHero()};
-  const file=$('#hfile');file&&(file.onchange=()=>{const f=file.files&&file.files[0];if(!f)return;if(d.slides.length>=HERO_MAX)return toast('最多 '+HERO_MAX+' 张',1);
-    readImg(f,img=>{d.slides.push({id:uid('h'),kind:'img',src:img.src,name:img.name,alt:'',fit:'cover',w:img.w,h:img.h});pageHero()})});
+  P.oninput=e=>{const t=e.target;if(t.dataset.halt===undefined)return;const s=d.slides[+t.dataset.halt];s.imgs=s.imgs||{};const im=s.imgs[t.dataset.l]=s.imgs[t.dataset.l]||{};im.alt=t.value.trim()};
+  P.onchange=e=>{const t=e.target;if(t.dataset.hup===undefined)return;const f=t.files&&t.files[0];if(!f)return;
+    readImg(f,img=>{const s=d.slides[+t.dataset.hup];s.imgs=s.imgs||{};const im=s.imgs[t.dataset.l]=s.imgs[t.dataset.l]||{};im[t.dataset.k]=img.src;
+      const want=t.dataset.k==='pc'?[2304,1040]:[750,1090];if(img.w<want[0]*0.75)toast(`图片宽 ${img.w} 像素，建议 ${want[0]}，大屏上可能发虚`,1);pageHero()})};
 }
 
 /* ---------- 展示位 ---------- */
