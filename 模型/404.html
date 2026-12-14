@@ -1651,6 +1651,27 @@ a.btn{text-decoration:none}
 
 .tolist{max-height:60vh;overflow:auto;border:1px solid var(--line,#E5E7EB);border-radius:10px}
 .tolist .sitem:first-child{border-top:0}
+
+/* 下载页 · 识别设备 2026-12-14 */
+.w-dlbox.one{flex-direction:column;align-items:flex-start;gap:12px;max-width:460px}
+.w-dlbox.one .det{font-size:13px;font-weight:600;color:var(--w-blue);background:var(--w-tint);padding:4px 10px;border-radius:99px}
+.w-dlbox.one>.w-btn{min-width:240px;height:52px;font-size:17px;gap:10px}
+.w-dlbox.one>.w-btn svg{width:22px;height:22px;flex:none}
+.w-dlbox.one .note{order:0;margin:0;font-size:14px;line-height:1.65;color:var(--w-ink2)}
+.w-dlbox.one .note a{color:var(--w-blue);text-decoration:none;white-space:nowrap}
+.w-dlbox.one .alt{order:10;margin:0;padding-top:10px;border-top:1px solid var(--w-line);align-self:stretch;font-size:13px;color:var(--w-ink3)}
+.w-dlbox.one .alt .lnk{border:0;background:none;padding:0;font:inherit;color:var(--w-blue);cursor:pointer}
+.w-dlbox .qr figcaption{max-width:150px;line-height:1.45}
+.w-protosim{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:22px;padding:8px 10px;border:1px dashed #C9D2E6;border-radius:12px;font-size:12px;color:var(--w-ink3);max-width:540px}
+.w-protosim span{margin-right:4px}
+.w-protosim button{height:28px;padding:0 10px;border:1px solid var(--w-line);border-radius:99px;background:#fff;font:inherit;font-size:12px;color:var(--w-ink2);cursor:pointer}
+.w-protosim button.on{background:var(--w-ink);border-color:var(--w-ink);color:#fff}
+@media (max-width:640px){
+  .w-dlbox.one{align-items:stretch}
+  .w-dlbox.one>.w-btn{width:100%;min-width:0}
+  .w-dlbox.one .det{align-self:flex-start}
+  .w-protosim button{height:36px}
+}
 </style>
 </head>
 <body>
@@ -2817,17 +2838,32 @@ SUBP['transfer']={nav:'service',name:()=>tr('国际汇款','International transf
 SUBP['download']={nav:'download',name:()=>tr('下载 App','Get the app'),parent:null,
   title:()=>tr('下载易换 App（iPhone / Android）：移动端换汇','Download the Yihuan app for iPhone and Android'),
   desc:()=>tr('下载易换 App，在手机上查询实时汇率、换汇与国际汇款。换汇 0 手续费，确认即到账；附 iPhone 与安卓安装教程。','Get the Yihuan app to check live rates, exchange and send money on your phone. Zero exchange fees, with install guides for iPhone and Android.'),
-  /* 2026-12-14 按 UI 意见简化：一屏内完成下载，只留二维码、两个系统按钮、安装教程链接和一句安全提示 */
-  render:()=>{const os=devOS(),me=`<span class="me">${tr('当前手机','This phone')}</span>`,lk=(id,z,e)=>`<a href="${sitePath('detail/'+id)}" data-w-go="detail/${id}">${tr(z,e)}</a>`;
+  /* 2026-12-14：一屏完成下载。识别访问设备——
+     iPhone：只给 iPhone 下载按钮和信任提示；安卓：只给 Android 下载按钮，华为 / 荣耀、OPPO / 一加 / realme 直接推荐对应安装教程；
+     电脑或识别不到：二维码 + 两个系统按钮。另一系统始终留一个文字链接，防止识别错误 */
+  render:()=>{const os=devOS(),br=os==='android'?devBrand():'',lk=(id,z,e)=>`<a href="${sitePath('detail/'+id)}" data-w-go="detail/${id}">${tr(z,e)}</a>`;
+    const IOS=`${svg('M16 3c-1.2.1-2.6.8-3.4 1.8-.7.8-1.3 2-1.1 3.2 1.3.1 2.6-.7 3.4-1.7.8-1 1.3-2.2 1.1-3.3zM19.5 16.5c-.6 1.3-.9 1.9-1.7 3-1.1 1.6-2.6 3.5-4.5 3.5-1.7 0-2.1-1.1-4.4-1.1s-2.8 1.1-4.4 1.1c-1.9 0-3.3-1.8-4.4-3.4C-2.9 15.3.6 7.5 5 7.5c1.6 0 2.7 1 4.1 1 1.3 0 2.2-1 4.2-1 1.5 0 3 .8 4.1 2.2-3.6 2-3 7.1 2.1 6.8z',26)}`,AND=`${svg('M7 9h10v8a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1zM5 10v5M19 10v5M9.5 18v3M14.5 18v3M8 8a4 4 0 0 1 8 0M10 5L9 3.5M14 5l1-1.5',26)}`;let box;
+    if(os){
+      const name=os==='ios'?'iPhone':br==='huawei'?tr('华为 / 荣耀手机','Huawei / Honor phone'):br==='oppo'?tr('OPPO / 一加 / realme 手机','OPPO / OnePlus / realme phone'):tr('安卓手机','Android phone');
+      const tip=os==='ios'?`${tr('安装后，在「设置 → 通用 → VPN 与设备管理」里信任易换，才能打开。','After installing, trust Yihuan in Settings → General → VPN & Device Management before opening it.')} ${lk('TU20261008','查看 iPhone 安装教程','iPhone install guide')}`
+        :br==='huawei'?`${tr('华为、荣耀手机需要先退出纯净模式，安装前请先看教程。','Huawei and Honor phones need Pure Mode turned off first. Read the guide before installing.')} ${lk('TU20261009','查看华为鸿蒙安装教程','Huawei install guide')}`
+        :br==='oppo'?`${tr('OPPO 系列手机的手机管家可能拦截安装，按教程处理即可。','Phone Manager on OPPO-family phones may block the install. The guide shows how to continue.')} ${lk('TU20261010','查看 OPPO 安装教程','OPPO install guide')}`
+        :`${tr('部分机型会拦截安装，可以参考：','Some phones block the install. See:')} ${lk('TU20261009','华为鸿蒙','Huawei')} · ${lk('TU20261010','OPPO','OPPO')}`;
+      box=`<div class="w-dlbox one" data-os="${os}"${br?` data-brand="${br}"`:''}><span class="det">${tr('已识别','Detected')}：${name}</span>
+        <button class="w-btn blue" data-w-dl="${os}">${os==='ios'?IOS+tr('下载 iPhone 版','Download for iPhone'):AND+tr('下载 Android 版','Download for Android')}</button>
+        <p class="note">${tip}</p>
+        <p class="alt">${os==='ios'?tr('不是 iPhone？','Not on iPhone?'):tr('不是安卓手机？','Not on Android?')} <button type="button" class="lnk" data-w-dl="${os==='ios'?'android':'ios'}">${os==='ios'?tr('下载 Android 版','Get the Android version'):tr('下载 iPhone 版','Get the iPhone version')}</button></p></div>`;
+    }else{
+      box=`<div class="w-dlbox"><figure class="qr"><img src="${qrImg()}" alt="${tr('易换 App 下载二维码','QR code to download the Yihuan app')}" width="132" height="132"><figcaption>${tr('用手机扫码，会自动识别 iPhone 或安卓','Scan with your phone. It detects iPhone or Android.')}</figcaption></figure>
+        <div class="os"><div class="w-os" data-os="ios"><button class="w-btn blue" data-w-dl="ios">${IOS} iPhone</button></div><div class="w-os" data-os="android"><button class="w-btn blue" data-w-dl="android">${AND} Android</button></div>
+        <p class="note">${tr('安装遇到问题？','Trouble installing?')} ${lk('TU20261008','iPhone 安装教程','iPhone guide')} · ${lk('TU20261009','华为鸿蒙','Huawei')} · ${lk('TU20261010','OPPO','OPPO')}</p></div></div>`;
+    }
+    /* 原型专用：在电脑上切换「访问设备」预览各种情况，正式页面去掉 */
+    const sim=[['','电脑'],['ios','iPhone'],['android','安卓'],['huawei','华为 / 荣耀'],['oppo','OPPO']],cur=os==='android'?(br||'android'):os;
+    const proto=`<div class="w-protosim" role="group" aria-label="原型：模拟访问设备"><span>原型预览 · 模拟访问设备</span>${sim.map(([k,n])=>`<button type="button" data-w-sim="${k}" class="${cur===k?'on':''}">${n}</button>`).join('')}</div>`;
     return wSubHero(tr('下载 App','Get the app'),null,tr('下载易换 App','Get the Yihuan app'),tr('在手机上查询实时汇率、换汇和汇款。换汇 0 手续费，确认即到账。','Check live rates, exchange and send money on your phone. Zero exchange fees, settled the moment you confirm.'),
-    `<div class="w-dlbox"><figure class="qr pc-only"><img src="${qrImg()}" alt="${tr('易换 App 下载二维码','QR code to download the Yihuan app')}" width="132" height="132"><figcaption>${tr('手机扫码下载','Scan with your phone')}</figcaption></figure>
-      <div class="os${os==='android'?' android-first':''}">
-        <div class="w-os${os==='ios'?' mine':''}" data-os="ios"><button class="w-btn blue" data-w-dl="ios">${svg('M16 3c-1.2.1-2.6.8-3.4 1.8-.7.8-1.3 2-1.1 3.2 1.3.1 2.6-.7 3.4-1.7.8-1 1.3-2.2 1.1-3.3zM19.5 16.5c-.6 1.3-.9 1.9-1.7 3-1.1 1.6-2.6 3.5-4.5 3.5-1.7 0-2.1-1.1-4.4-1.1s-2.8 1.1-4.4 1.1c-1.9 0-3.3-1.8-4.4-3.4C-2.9 15.3.6 7.5 5 7.5c1.6 0 2.7 1 4.1 1 1.3 0 2.2-1 4.2-1 1.5 0 3 .8 4.1 2.2-3.6 2-3 7.1 2.1 6.8z',26)} iPhone${os==='ios'?me:''}</button></div>
-        <div class="w-os${os==='android'?' mine':''}" data-os="android"><button class="w-btn blue" data-w-dl="android">${svg('M7 9h10v8a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1zM5 10v5M19 10v5M9.5 18v3M14.5 18v3M8 8a4 4 0 0 1 8 0M10 5L9 3.5M14 5l1-1.5',26)} Android${os==='android'?me:''}</button></div>
-        <p class="note">${tr('安装遇到问题？','Trouble installing?')} ${lk('TU20261008','iPhone 安装教程','iPhone guide')} · ${lk('TU20261009','华为鸿蒙','Huawei')} · ${lk('TU20261010','OPPO','OPPO')}</p>
-      </div></div>
-      <p class="w-dlsafe">${svg('M12 3l9 16H3zM12 10v4M12 17h.01',22)}<span>${tr('只从易换官网下载 App，仿冒安装包可能盗取账户。','Only download the app from the Yihuan website. Fake installers can steal your account.')}</span> <a href="${sitePath('detail/RK20261002')}" data-w-go="detail/RK20261002">${tr('了解更多','Learn more')}</a></p>`,
-    wSubVis(wDev('exchange','sv'),'dev'))}};
+      box+`<p class="w-dlsafe">${svg('M12 3l9 16H3zM12 10v4M12 17h.01',22)}<span>${tr('只从易换官网下载 App，仿冒安装包可能盗取账户。','Only download the app from the Yihuan website. Fake installers can steal your account.')}</span> <a href="${sitePath('detail/RK20261002')}" data-w-go="detail/RK20261002">${tr('了解更多','Learn more')}</a></p>`+proto,
+      wSubVis(wDev('exchange','sv'),'dev'))}};
 
 
 /* 3. 新手汇款指南 */
@@ -3408,6 +3444,8 @@ function bindApply(){
 /* ---------- 下载弹窗：电脑端扫码；手机端不显示二维码，直接给按钮 ---------- */
 /* 手机版：识别手机系统和 App 内置浏览器。原型里可用 window.__OS、window.__INAPP 模拟 */
 function devOS(){if(window.__OS!==undefined)return window.__OS;const u=navigator.userAgent;return /iPhone|iPad|iPod/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1)?'ios':/Android|HarmonyOS/i.test(u)?'android':''}
+/* 手机品牌：用于推荐对应的安装教程。UA 精简后部分浏览器拿不到型号，正式开发建议再用 navigator.userAgentData 的 model 补充 */
+function devBrand(){if(window.__BRAND!==undefined)return window.__BRAND;const u=navigator.userAgent;return /HUAWEI|HONOR|HarmonyOS|OpenHarmony|HMSCore/i.test(u)?'huawei':/OPPO|CPH\d{4}|realme|RMX\d{4}|OnePlus|HeyTapBrowser/i.test(u)?'oppo':''}
 function inAppBrowser(){if(window.__INAPP!==undefined)return window.__INAPP;return /MicroMessenger|FBAN|FBAV|Instagram|Line\/|\bQQ\//i.test(navigator.userAgent)}
 let APPBAR_OFF=false;
 function wAppBar(page){
@@ -3423,8 +3461,9 @@ function openDownload(want){
   const ios=`<button class="btn pri" onclick="closeLayer();dlStart('ios')">iPhone</button><span class="hint">${tr('安装后需在「设置 → 通用 → VPN 与设备管理」里信任','After installing, trust it in Settings → General → VPN & Device Management')}</span>`;
   const and=`<button class="btn pri" onclick="closeLayer();dlStart('android')">Android</button><span class="hint">${tr('华为鸿蒙、OPPO 等机型可能拦截安装，请参考对应机型的安装教程','Huawei, OPPO and some other phones may block the installation. See the install guide for your phone.')}</span>`;
   const mine=os?`<b class="w-dlmine">${tr('已识别为 '+(os==='ios'?'iPhone':'Android')+' 手机','Detected: '+(os==='ios'?'iPhone':'Android'))}</b>`:'';
+  const bh=os==='android'&&devBrand()?`<span class="hint">${devBrand()==='huawei'?tr('华为、荣耀手机安装前请先看「华为鸿蒙安装教程」','Huawei and Honor phones: read the Huawei install guide first'):tr('OPPO 系列手机如被手机管家拦截，请看「OPPO 安装教程」','OPPO-family phones: see the OPPO install guide if Phone Manager blocks it')}</span>`:'';
   modal({title:tr('下载易换 App','Get the Yihuan app'),body:`<div class="w-qrm"><img class="pc-only" src="${qrImg()}" alt=""><div style="display:flex;flex-direction:column;gap:10px;min-width:220px">
-    <b class="pc-only">${tr('手机扫码下载','Scan with your phone')}</b>${mine}
+    <b class="pc-only">${tr('手机扫码下载','Scan with your phone')}</b>${mine}${bh}
     ${os==='android'?and+ios:ios+and}</div></div>
     <div class="w-dlhelp">${tr('下载或安装遇到问题？','Trouble downloading or installing?')} <button class="lnk" onclick="closeLayer();siteGo('list/tutorial/c1')">${tr('查看安装教程','Install guides')}</button> · <button class="lnk" onclick="toast(tr('打开在线客服（原型示意）','Opening live chat (prototype)'))">${tr('联系客服','Contact support')}</button></div>`});
 }
@@ -3486,7 +3525,8 @@ function renderSite(parts,keep){
     lm.onkeydown=e=>{const it=[...lm.querySelectorAll('button')],i=it.indexOf(document.activeElement);if(e.key==='ArrowDown'){e.preventDefault();it[(i+1)%it.length].focus()}else if(e.key==='ArrowUp'){e.preventDefault();it[(i-1+it.length)%it.length].focus()}else if(e.key==='Escape'){closeLang();lb.focus()}}}
   document.onpointerdown=e=>{if(lm&&!e.target.closest('.w-lang'))closeLang()};
   if(WPEND){const t=document.getElementById(WPEND);WPEND=null;t&&setTimeout(()=>window.scrollTo({top:t.getBoundingClientRect().top+window.scrollY-80,behavior:'smooth'}),30)}
-  $('#site').onclick=e=>{const dr=$('#site .w-drawer');const dk=e.target.closest('[data-w-dock]');if(dk){const w=dk.parentElement;w.classList.toggle('open');dk.setAttribute('aria-expanded',w.classList.contains('open'));return}if(e.target.closest('[data-w-menu]')){dr.hidden=!dr.hidden;return}if(e.target.closest('.w-drawer-panel button,.w-drawer-panel a'))dr.hidden=true;if(e.target.tagName==='IMG'&&e.target.closest('.w-art .rt'))return openLB({src:e.target.src,w:e.target.naturalWidth,h:e.target.naturalHeight,name:''});const ab=e.target.closest('[data-w-abx]');if(ab){APPBAR_OFF=true;document.querySelectorAll('.w-appbar,.w-appbar-sp').forEach(x=>x.remove());return}
+  $('#site').onclick=e=>{const dr=$('#site .w-drawer');const dk=e.target.closest('[data-w-dock]');if(dk){const w=dk.parentElement;w.classList.toggle('open');dk.setAttribute('aria-expanded',w.classList.contains('open'));return}if(e.target.closest('[data-w-menu]')){dr.hidden=!dr.hidden;return}if(e.target.closest('.w-drawer-panel button,.w-drawer-panel a'))dr.hidden=true;if(e.target.tagName==='IMG'&&e.target.closest('.w-art .rt'))return openLB({src:e.target.src,w:e.target.naturalWidth,h:e.target.naturalHeight,name:''});const sm=e.target.closest('[data-w-sim]');if(sm){const k=sm.dataset.wSim;window.__OS=k?(k==='ios'?'ios':'android'):'';window.__BRAND=k==='huawei'||k==='oppo'?k:'';renderSite(['download'],true);return}
+    const ab=e.target.closest('[data-w-abx]');if(ab){APPBAR_OFF=true;document.querySelectorAll('.w-appbar,.w-appbar-sp').forEach(x=>x.remove());return}
     const fg=e.target.closest('[data-w-ftg]');if(fg){const col=fg.closest('.cols>div');const o=col.classList.toggle('open');fg.setAttribute('aria-expanded',String(o));return}
     const t=e.target.closest('[data-w-go],[data-w-scroll],[data-w-dl],[data-w-retry],[data-w-pair],[data-w-kf],[data-w-soon],[data-w-proto],[data-w-back],[data-w-img],[data-w-pg]');if(!t||t.disabled)return;
     if(t.dataset.wGo!==undefined){e.preventDefault();if(t.dataset.wTo)WPEND=t.dataset.wTo;const g=t.dataset.wGo||'home';if(WCUR===g||(WCUR===''&&g==='home')){renderSite(g.split('/'),!!WPEND)}else siteGo(g);return}
