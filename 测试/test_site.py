@@ -246,6 +246,32 @@ async def main():
         if len(ids)!=len(set(ids)):fail('内容编号有重复')
         await pg.goto(U+'zh/academy');await pg.wait_for_timeout(300)
         if await pg.evaluate("[...document.querySelectorAll('.w-pcats button')].map(b=>b.dataset.wGo).join(',')")!='list/tutorial/c2,list/tutorial/c3,list/tutorial/c4':fail('合作方教程缺少德信、MK、MK飞投三个入口')
+        # 后台「分类管理 → 调整顺序」能配置出前台教程列表的顺序
+        T="[...document.querySelectorAll('.w-g3 > *')].map(x=>(x.querySelector('h3,b,strong')||x).innerText.split('\\n')[0])"
+        await pg.goto(U+'#/cats');await pg.wait_for_timeout(300)
+        await pg.click('[data-act="ord"][data-i="0"]');await pg.wait_for_timeout(150)
+        for _ in range(6):
+            i=(await pg.evaluate("[...document.querySelectorAll('#tol .tt b')].map(x=>x.innerText)")).index('如何扫码')
+            if i==0:break
+            await pg.click(f'#tol [data-mv="-1"][data-i="{i}"]')
+        for _ in range(3):
+            i=(await pg.evaluate("[...document.querySelectorAll('#tol .tt b')].map(x=>x.innerText)")).index('如何扫码')
+            if i==0:break
+            await pg.click(f'#tol [data-mv="-1"][data-i="{i}"]')
+        await pg.click('#okBtn');await pg.wait_for_timeout(150)
+        await pg.evaluate("siteGo('list/tutorial/c1')");await pg.wait_for_timeout(250)
+        if (await pg.evaluate(T))[:2]!=['如何扫码','如何注册']:fail('后台调整教程顺序后，前台分类列表没有按新顺序展示')
+        await pg.goto(U+'#/cats');await pg.wait_for_timeout(300)
+        await pg.click('[data-act="ord"][data-i="2"]');await pg.wait_for_timeout(150);await pg.click('#tol [data-mv="1"][data-i="0"]');await pg.click('[data-act="close"]')
+        await pg.evaluate("siteGo('list/tutorial/c3')");await pg.wait_for_timeout(250)
+        if await pg.evaluate(T)!=['存款教程','取款教程']:fail('教程顺序弹窗点取消后不应生效')
+        nid=await pg.evaluate("nextId('tutorial')")
+        if await pg.evaluate(f"S.contents.some(c=>c.id==='{nid}')"):fail('新建内容的编号和已有内容重复')
+        # 下载页简化为一屏
+        await pg.goto(U+'zh/download');await pg.wait_for_timeout(300)
+        if await pg.evaluate("!!document.querySelector('#site .w-osg, #site .w-svc, #site .w-warn')"):fail('下载页还留着简化前的区块')
+        if await pg.evaluate("[...document.querySelectorAll('.w-dlbox [data-w-dl]')].map(b=>b.dataset.wDl).sort().join(',')")!='android,ios':fail('下载页缺少 iPhone / Android 按钮')
+        if not await pg.evaluate("!!document.querySelector('.w-dlbox .qr img')"):fail('电脑上的下载页缺少二维码')
         await pg.goto(U+'zh/');await pg.wait_for_timeout(300)
         await pg.evaluate("HERO={slides:[{id:'a',kind:'img',imgs:{zh:{pc:'zh.jpg',alt:'中'},en:{pc:'en.jpg',m:'en-m.jpg',alt:'EN'}}}]};SL='vi';renderSite(['home'])");await pg.wait_for_timeout(150)
         if await pg.evaluate("document.querySelector('.w-hero-slide img').getAttribute('src')")!='en.jpg':fail('越南语没有图时应显示英文图')
