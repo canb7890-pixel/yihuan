@@ -2378,7 +2378,7 @@ function wDev(img,cls){return `<div class="w-dev ${cls||''}"><img src="${APPIMG[
    网址：通过 http(s) 访问时，官网使用真实路径 /zh/...、/en/...（History API）；双击本地文件打开时退回 #/site/... 。
    正式开发请用服务端渲染或静态生成输出同样的路径，每页 HTML 里直接带下面 setSeo() 生成的 title / meta / link / JSON-LD。 */
 const PATHMODE=/^https?:$/.test(location.protocol)&&window.self===window.top; /* 嵌在 iframe 里（如预览平台）时用 # 网址 */
-const BASE=(()=>{const m=location.pathname.match(/^(.*?\/)(zh|en|vi|ko|km|th)(\/|$)/);return m?m[1]:location.pathname.replace(/[^/]*$/,'')})();
+const BASE=(()=>{const m=location.pathname.match(/^(.*?\/)(zh|en|vi|ko|km|th)(\/|$)/);if(m)return m[1];const g=/\.github\.io$/.test(location.hostname)&&location.pathname.match(/^\/[^/]+\//);return g?g[0]:location.pathname.replace(/[^/]*$/,'')})();
 const SITE_ORIGIN=PATHMODE?location.origin:'https://www.example.com'; /* 开发：换成正式官网域名 */
 /* realPath：正式网址（canonical / hreflang / 结构化数据用）；sitePath：页面内链接，嵌在预览框里或本地打开时用 # 地址，避免被当成外部链接 */
 function realPath(key,l){key=key||'home';return BASE+(l||SL)+'/'+(key==='home'?'':key)}
