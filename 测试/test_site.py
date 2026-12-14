@@ -218,7 +218,7 @@ async def main():
         if '不在收录名单' not in fx or 'THB' not in fx:fail('汇率展示未标出未收录的热门对')
         if not await pg.evaluate("document.querySelector('#fxSave').disabled"):fail('含未收录币种对时仍可保存')
         await pg.goto(U+'zh/guide/transfer');await pg.wait_for_timeout(250)
-        if not await pg.evaluate("!!document.querySelector('a[data-w-go=\"detail/TU20261011\"]')"):fail('新手汇款指南第 5 步未链到「如何汇款」')
+        if not await pg.evaluate("!!document.querySelector('a[data-w-go=\"detail/TU20261011\"]')"):fail('新手汇款指南第 5 步未链到「如何转账」')
         # 领导意见（2026-12-08）
         await pg.goto(U+'zh/');await pg.wait_for_timeout(250);t=await txt()
         for must in ['换汇免手续费，确认即到账','无需审核，秒级到账','一站式服务','多重验证，守护账户与资金','登录保护','支付保护','验证码防盗刷','易夺宝','红包','40 余种货币通兑·特有黄金交付·极速到账']:
@@ -234,6 +234,19 @@ async def main():
         await pg.click('.w-hero-dots button:nth-child(2)')
         if not await pg.evaluate("document.querySelectorAll('.w-hero-slide')[1].classList.contains('on')"):fail('轮播未切到第二张')
         if await pg.evaluate("document.querySelectorAll('#site h1').length")!=1:fail('首屏应只有一个 h1')
+        # 新手教程分类和标题与现网一致
+        cats=await pg.evaluate("S.cats.tutorial.map(c=>c.zh).join('|')")
+        if cats!='易换APP使用教程|德信教程|MK教程|MK飞投教程':fail(f'教程分类与现网不一致: {cats}')
+        want={'c1':['如何注册','如何登录','如何充值','如何转账','如何提现','如何换汇','如何扫码','生活缴费'],'c2':['下载信任教程','注册登录教程','存款教程','取款教程'],'c3':['存款教程','取款教程'],'c4':['存款教程','取款教程']}
+        for cid,ts in want.items():
+            got=await pg.evaluate(f"S.contents.filter(c=>c.type==='tutorial'&&c.cat==='{cid}'&&c.status==='published').sort((a,b)=>new Date(b.publishedAt)-new Date(a.publishedAt)).map(c=>c.data.zh.title)")
+            if got[:len(ts)]!=ts:fail(f'{cid} 教程标题或顺序与现网不一致: {got}')
+            if cid!='c1' and len(got)!=len(ts):fail(f'{cid} 多出了现网没有的教程: {got}')
+        ids=await pg.evaluate("S.contents.map(c=>c.id)")
+        if len(ids)!=len(set(ids)):fail('内容编号有重复')
+        await pg.goto(U+'zh/academy');await pg.wait_for_timeout(300)
+        if await pg.evaluate("[...document.querySelectorAll('.w-pcats button')].map(b=>b.dataset.wGo).join(',')")!='list/tutorial/c2,list/tutorial/c3,list/tutorial/c4':fail('合作方教程缺少德信、MK、MK飞投三个入口')
+        await pg.goto(U+'zh/');await pg.wait_for_timeout(300)
         await pg.evaluate("HERO={slides:[{id:'a',kind:'img',imgs:{zh:{pc:'zh.jpg',alt:'中'},en:{pc:'en.jpg',m:'en-m.jpg',alt:'EN'}}}]};SL='vi';renderSite(['home'])");await pg.wait_for_timeout(150)
         if await pg.evaluate("document.querySelector('.w-hero-slide img').getAttribute('src')")!='en.jpg':fail('越南语没有图时应显示英文图')
         if await pg.evaluate("document.querySelector('.w-hero-slide source').getAttribute('srcset')")!='en-m.jpg':fail('手机图没有按语言取')
